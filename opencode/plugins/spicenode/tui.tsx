@@ -28,7 +28,10 @@ function estado(directorio: string): Estado {
   const relevo = leer(join(directorio, "docs", "RELEVO.md"))
   const pendiente = relevo && !/sin relevo pendiente/i.test(relevo) ? relevo.trim() : undefined
   return {
-    preparado: existsSync(join(directorio, "AGENTS.md")),
+    // AGENTS.md cuenta como preparado si tiene contenido propio, no solo el bloque del método.
+    preparado: (leer(join(directorio, "AGENTS.md")) ?? "")
+      .replace(/<!-- spicenode:inicio -->[\s\S]*?<!-- spicenode:fin -->/g, "")
+      .trim().length > 0,
     relevo: pendiente,
   }
 }

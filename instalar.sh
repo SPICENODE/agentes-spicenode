@@ -1,30 +1,31 @@
 #!/usr/bin/env sh
-# Instala el mod SPICENODE para OpenCode: agentes, comandos, skills, tema y plugin de interfaz.
+# Instalador único de SPICENODE. Detecta qué asistentes tienes (OpenCode, Claude Code, Codex)
+# e instala el método en cada uno.
 #
-#   ./instalar.sh --global --tema        # para todos tus proyectos y activa el tema
-#   ./instalar.sh --global               # para todos tus proyectos
-#   ./instalar.sh ~/ruta/proyecto        # solo en un proyecto
-#   ./instalar.sh --global --actualizar  # descarga la última versión y reinstala
-#   ./instalar.sh --global --desinstalar # quitarlo
+#   ./instalar.sh --global                       # todas las herramientas detectadas, para todos tus proyectos
+#   ./instalar.sh --global --tema --ajustes      # además: tema en OpenCode y barra de estado en Claude Code
+#   ./instalar.sh ~/ruta/proyecto                # solo en un proyecto
+#   ./instalar.sh --global --solo claude,codex   # elegir herramientas
+#   ./instalar.sh --global --actualizar          # descargar la última versión y reinstalar
+#   ./instalar.sh --global --desinstalar         # quitarlo de todas
 set -eu
 
 RAIZ="$(cd "$(dirname "$0")" && pwd)"
-ORIGEN="$RAIZ/.opencode"
-
-GLOBAL=0
-TEMA=0
-ACTUALIZAR=0
-DESINSTALAR=0
-PROYECTO="$(pwd)"
-for arg in "$@"; do
-  case "$arg" in
+GLOBAL=0; TEMA=0; AJUSTES=0; ACTUALIZAR=0; DESINSTALAR=0; TODAS=0; SOLO=""; PROYECTO="$(pwd)"
+while [ $# -gt 0 ]; do
+  case "$1" in
     --global) GLOBAL=1 ;;
     --tema) TEMA=1 ;;
+    --ajustes) AJUSTES=1 ;;
     --actualizar) ACTUALIZAR=1 ;;
     --desinstalar) DESINSTALAR=1 ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
-    *) PROYECTO="$arg" ;;
+    --todas) TODAS=1 ;;
+    --solo) shift; SOLO="${1:-}" ;;
+    --solo=*) SOLO="${1#--solo=}" ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    *) PROYECTO="$1" ;;
   esac
+  shift
 done
 
 if [ "$ACTUALIZAR" -eq 1 ]; then
@@ -32,57 +33,71 @@ if [ "$ACTUALIZAR" -eq 1 ]; then
   git -C "$RAIZ" pull --ff-only || { echo "No se pudo actualizar. Revisa si tienes cambios locales en $RAIZ" >&2; exit 1; }
 fi
 
-[ -d "$ORIGEN" ] || { echo "No encuentro $ORIGEN" >&2; exit 1; }
-
-CONFIG_GLOBAL="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
-if [ "$GLOBAL" -eq 1 ]; then
-  DESTINO="$CONFIG_GLOBAL"
-else
-  [ -d "$PROYECTO" ] || { echo "La carpeta del proyecto no existe: $PROYECTO" >&2; exit 1; }
-  DESTINO="$(cd "$PROYECTO" && pwd)/.opencode"
-fi
-
-SKILLS="cavernicola contexto-por-capas fragmentacion examen-proyecto"
-
-quitar_mod() {
-  rm -f "$DESTINO"/agents/spice*.md "$DESTINO"/commands/sp-*.md "$DESTINO/themes/spicenode.json"
-  for s in $SKILLS; do rm -rf "$DESTINO/skills/$s"; done
-  rm -rf "$DESTINO/plugins/spicenode"
+nombre() { case "$1" in opencode) echo "OpenCode" ;; claude) echo "Claude Code" ;; codex) echo "Codex" ;; esac; }
+carpeta() {
+  case "$1" in
+    opencode) echo "${XDG_CONFIG_HOME:-$HOME/.config}/opencode" ;;
+    claude) echo "$HOME/.claude" ;;
+    codex) echo "${CODEX_HOME:-$HOME/.codex}" ;;
+  esac
+}
+estado() {
+  if command -v "$1" >/dev/null 2>&1; then echo "detectado"
+  elif [ -d "$(carpeta "$1")" ]; then echo "configuración encontrada"
+  else echo "no encontrado"; fi
 }
 
-if [ "$DESINSTALAR" -eq 1 ]; then
-  quitar_mod
-  echo "SPICENODE desinstalado de $DESTINO"
-  echo "Si activaste el tema, cambia de tema con /themes en OpenCode."
-  exit 0
+ELEGIDAS=""
+if [ -n "$SOLO" ]; then
+  for h in $(echo "$SOLO" | tr ',' ' '); do
+    case "$h" in opencode|claude|codex) ELEGIDAS="$ELEGIDAS $h" ;; *) echo "Herramienta desconocida: $h. Usa opencode, claude o codex." >&2; exit 1 ;; esac
+  done
+elif [ "$TODAS" -eq 1 ]; then
+  ELEGIDAS="opencode claude codex"
+else
+  for h in opencode claude codex; do
+    [ "$(estado "$h")" = "no encontrado" ] || ELEGIDAS="$ELEGIDAS $h"
+  done
 fi
 
-quitar_mod
-mkdir -p "$DESTINO/agents" "$DESTINO/commands" "$DESTINO/skills" "$DESTINO/themes" "$DESTINO/plugins"
-cp "$ORIGEN"/agents/spice*.md "$DESTINO/agents/"
-cp "$ORIGEN"/commands/sp-*.md "$DESTINO/commands/"
-for s in $SKILLS; do cp -R "$ORIGEN/skills/$s" "$DESTINO/skills/"; done
-cp "$ORIGEN/themes/spicenode.json" "$DESTINO/themes/"
-cp -R "$ORIGEN/plugins/spicenode" "$DESTINO/plugins/"
+echo ""
+echo "  SPICENODE"
+for h in opencode claude codex; do
+  case " $ELEGIDAS " in *" $h "*) m="[x]" ;; *) m="[ ]" ;; esac
+  printf '  %s %-12s %s\n' "$m" "$(nombre "$h")" "$(estado "$h")"
+done
+echo ""
 
-MENSAJE_TEMA="Tema: actívalo en OpenCode con /themes -> spicenode"
-if [ "$TEMA" -eq 1 ]; then
-  CLI="$CONFIG_GLOBAL/cli.json"
-  mkdir -p "$CONFIG_GLOBAL"
-  if [ ! -f "$CLI" ]; then
-    printf '{\n  "theme": { "name": "spicenode", "mode": "dark" }\n}\n' > "$CLI"
-    MENSAJE_TEMA="Tema: spicenode activado en $CLI"
+if [ -z "$(echo "$ELEGIDAS" | tr -d ' ')" ]; then
+  echo "No he encontrado OpenCode, Claude Code ni Codex."
+  echo "Instala alguno, o fuerza la instalación con --todas o --solo opencode,claude,codex."
+  exit 1
+fi
+
+RESUMEN=""
+FALLOS=0
+for h in $ELEGIDAS; do
+  set --
+  if [ "$GLOBAL" -eq 1 ]; then set -- --global; else set -- "$PROYECTO"; fi
+  [ "$DESINSTALAR" -eq 1 ] && set -- "$@" --desinstalar
+  [ "$TEMA" -eq 1 ] && [ "$h" = "opencode" ] && set -- "$@" --tema
+  [ "$AJUSTES" -eq 1 ] && [ "$h" = "claude" ] && set -- "$@" --ajustes
+  echo "---- $(nombre "$h") ----"
+  if sh "$RAIZ/$h/instalar.sh" "$@"; then
+    RESUMEN="$RESUMEN$(printf '  %-12s ok' "$(nombre "$h")")
+"
   else
-    MENSAJE_TEMA="Ya tienes $CLI: añade  \"theme\": { \"name\": \"spicenode\", \"mode\": \"dark\" }  o usa /themes"
+    RESUMEN="$RESUMEN$(printf '  %-12s error' "$(nombre "$h")")
+"
+    FALLOS=1
   fi
-fi
+done
 
-AG=$(ls "$DESTINO"/agents/spice*.md | wc -l | tr -d ' ')
-CO=$(ls "$DESTINO"/commands/sp-*.md | wc -l | tr -d ' ')
+echo "---- Resumen ----"
+printf '%s' "$RESUMEN"
+if [ "$DESINSTALAR" -eq 0 ]; then
+  echo ""
+  echo "  Primer paso en tu proyecto:  /sp-inicio  (en Codex:  \$sp-inicio)"
+fi
 echo ""
-echo "  SPICENODE instalado en $DESTINO"
-echo "  $AG agentes | $CO comandos | 4 skills | tema | plugin de interfaz"
-echo "  $MENSAJE_TEMA"
-echo ""
-echo "  Siguiente paso: abre OpenCode en tu proyecto y escribe  /sp-inicio"
-echo ""
+exit "$FALLOS"

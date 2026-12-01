@@ -1,22 +1,34 @@
 <#
 .SYNOPSIS
-  Instala el mod SPICENODE para OpenCode: agentes, comandos, skills, tema y plugin de interfaz.
+  Instalador unico de SPICENODE. Detecta que asistentes tienes (OpenCode, Claude Code, Codex)
+  e instala el metodo en cada uno.
 
 .EXAMPLE
-  .\instalar.ps1 -Global -Tema          # para todos tus proyectos y activa el tema
-  .\instalar.ps1 -Global                # para todos tus proyectos
-  .\instalar.ps1 -Proyecto C:\mi\app    # solo en un proyecto
-  .\instalar.ps1 -Global -Actualizar    # descarga la ultima version y reinstala
-  .\instalar.ps1 -Global -Desinstalar   # quitarlo
+  .\instalar.ps1 -Global                      # todas las herramientas detectadas, para todos tus proyectos
+  .\instalar.ps1 -Global -Tema -Ajustes       # ademas: tema en OpenCode y barra de estado en Claude Code
+  .\instalar.ps1 -Proyecto C:\mi\app          # solo en un proyecto
+  .\instalar.ps1 -Global -Solo claude,codex   # elegir herramientas
+  .\instalar.ps1 -Global -Actualizar          # descargar la ultima version y reinstalar
+  .\instalar.ps1 -Global -Desinstalar         # quitarlo de todas
 #>
 param(
   [string]$Proyecto = (Get-Location).Path,
   [switch]$Global,
+  [string[]]$Solo,
+  [switch]$Todas,
   [switch]$Tema,
+  [switch]$Ajustes,
   [switch]$Actualizar,
   [switch]$Desinstalar
 )
 $ErrorActionPreference = 'Stop'
+
+$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$herramientas = [ordered]@{
+  opencode = @{ nombre = 'OpenCode';    comando = 'opencode'; carpeta = (Join-Path $HOME '.config\opencode') }
+  claude   = @{ nombre = 'Claude Code'; comando = 'claude';   carpeta = (Join-Path $HOME '.claude') }
+  codex    = @{ nombre = 'Codex';       comando = 'codex';    carpeta = $codexHome }
+}
 
 if ($Actualizar) {
   Write-Host "Descargando la ultima version..."
@@ -24,75 +36,64 @@ if ($Actualizar) {
   if ($LASTEXITCODE -ne 0) { throw "No se pudo actualizar el repositorio. Revisa si tienes cambios locales en $PSScriptRoot." }
 }
 
-$origen = Join-Path $PSScriptRoot '.opencode'
-if (-not (Test-Path $origen)) { throw "No encuentro $origen. Ejecuta el script desde la carpeta de agentes-spicenode." }
-
-$configGlobal = Join-Path $HOME '.config\opencode'
-if ($Global) {
-  $destino = $configGlobal
+# Que herramientas instalar
+if ($Solo) {
+  $elegidas = @($Solo | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+  foreach ($h in $elegidas) {
+    if (-not $herramientas.Contains($h)) { throw "Herramienta desconocida: $h. Usa opencode, claude o codex." }
+  }
+} elseif ($Todas) {
+  $elegidas = @($herramientas.Keys)
 } else {
-  if (-not (Test-Path $Proyecto)) { throw "La carpeta del proyecto no existe: $Proyecto" }
-  $destino = Join-Path (Resolve-Path $Proyecto).Path '.opencode'
+  $elegidas = @($herramientas.Keys | Where-Object {
+      $h = $herramientas[$_]
+      (Get-Command $h.comando -ErrorAction SilentlyContinue) -or (Test-Path $h.carpeta)
+    })
 }
 
-$skills = 'cavernicola', 'contexto-por-capas', 'fragmentacion', 'examen-proyecto'
+Write-Host ""
+Write-Host "  SPICENODE" -ForegroundColor Red
+foreach ($clave in $herramientas.Keys) {
+  $h = $herramientas[$clave]
+  $marca = if ($elegidas -contains $clave) { '[x]' } else { '[ ]' }
+  $detalle = if (Get-Command $h.comando -ErrorAction SilentlyContinue) { 'detectado' } elseif (Test-Path $h.carpeta) { 'configuracion encontrada' } else { 'no encontrado' }
+  Write-Host ("  {0} {1,-12} {2}" -f $marca, $h.nombre, $detalle)
+}
+Write-Host ""
 
-function Remove-Mod {
-  Get-ChildItem (Join-Path $destino 'agents') -Filter 'spice*.md' -ErrorAction SilentlyContinue | Remove-Item -Force
-  Get-ChildItem (Join-Path $destino 'commands') -Filter 'sp-*.md' -ErrorAction SilentlyContinue | Remove-Item -Force
-  foreach ($s in $skills) {
-    $ruta = Join-Path $destino "skills\$s"
-    if (Test-Path $ruta) { Remove-Item $ruta -Recurse -Force }
+if (-not $elegidas) {
+  Write-Host "No he encontrado OpenCode, Claude Code ni Codex." -ForegroundColor Yellow
+  Write-Host "Instala alguno, o fuerza la instalacion con -Todas o -Solo opencode,claude,codex."
+  exit 1
+}
+
+$resultado = [ordered]@{}
+foreach ($clave in $elegidas) {
+  $script = Join-Path $PSScriptRoot "$clave\instalar.ps1"
+  $parametros = @{}
+  if ($Global) { $parametros.Global = $true } else { $parametros.Proyecto = $Proyecto }
+  if ($Desinstalar) { $parametros.Desinstalar = $true }
+  if ($Tema -and $clave -eq 'opencode') { $parametros.Tema = $true }
+  if ($Ajustes -and $clave -eq 'claude') { $parametros.Ajustes = $true }
+
+  Write-Host "---- $($herramientas[$clave].nombre) ----" -ForegroundColor Cyan
+  try {
+    & $script @parametros
+    $resultado[$clave] = 'ok'
+  } catch {
+    Write-Host "  Error: $($_.Exception.Message)" -ForegroundColor Red
+    $resultado[$clave] = 'error'
   }
-  $plugin = Join-Path $destino 'plugins\spicenode'
-  if (Test-Path $plugin) { Remove-Item $plugin -Recurse -Force }
-  $temaArchivo = Join-Path $destino 'themes\spicenode.json'
-  if (Test-Path $temaArchivo) { Remove-Item $temaArchivo -Force }
 }
 
-if ($Desinstalar) {
-  Remove-Mod
-  Write-Host "SPICENODE desinstalado de $destino" -ForegroundColor Yellow
-  Write-Host "Si activaste el tema, cambia de tema con /themes en OpenCode."
-  exit 0
+Write-Host "---- Resumen ----" -ForegroundColor Cyan
+foreach ($clave in $resultado.Keys) {
+  $color = if ($resultado[$clave] -eq 'ok') { 'Green' } else { 'Red' }
+  Write-Host ("  {0,-12} {1}" -f $herramientas[$clave].nombre, $resultado[$clave]) -ForegroundColor $color
 }
-
-Remove-Mod
-foreach ($dir in 'agents', 'commands', 'skills', 'themes', 'plugins') {
-  New-Item -ItemType Directory -Force -Path (Join-Path $destino $dir) | Out-Null
+if (-not $Desinstalar) {
+  Write-Host ""
+  Write-Host "  Primer paso en tu proyecto:  /sp-inicio  (en Codex:  `$sp-inicio)"
 }
-Copy-Item (Join-Path $origen 'agents\spice*.md') (Join-Path $destino 'agents') -Force
-Copy-Item (Join-Path $origen 'commands\sp-*.md') (Join-Path $destino 'commands') -Force
-foreach ($s in $skills) {
-  Copy-Item (Join-Path $origen "skills\$s") (Join-Path $destino 'skills') -Recurse -Force
-}
-Copy-Item (Join-Path $origen 'themes\spicenode.json') (Join-Path $destino 'themes') -Force
-Copy-Item (Join-Path $origen 'plugins\spicenode') (Join-Path $destino 'plugins') -Recurse -Force
-
-$mensajeTema = "Tema: activalo en OpenCode con /themes -> spicenode"
-if ($Tema) {
-  # La eleccion de tema vive en el cli.json global de OpenCode.
-  New-Item -ItemType Directory -Force -Path $configGlobal | Out-Null
-  $cli = Join-Path $configGlobal 'cli.json'
-  if (Test-Path $cli) {
-    $json = Get-Content $cli -Raw -Encoding UTF8 | ConvertFrom-Json
-  } else {
-    $json = New-Object PSObject
-  }
-  $valor = New-Object PSObject -Property @{ name = 'spicenode'; mode = 'dark' }
-  if ($json.PSObject.Properties.Name -contains 'theme') { $json.theme = $valor }
-  else { $json | Add-Member -NotePropertyName theme -NotePropertyValue $valor }
-  $texto = $json | ConvertTo-Json -Depth 20
-  [System.IO.File]::WriteAllText($cli, $texto, (New-Object System.Text.UTF8Encoding($false)))
-  $mensajeTema = "Tema: spicenode activado en $cli"
-}
-
-$agentes = (Get-ChildItem (Join-Path $destino 'agents') -Filter 'spice*.md').Count
-$comandos = (Get-ChildItem (Join-Path $destino 'commands') -Filter 'sp-*.md').Count
 Write-Host ""
-Write-Host "  SPICENODE instalado en $destino" -ForegroundColor Green
-Write-Host "  $agentes agentes | $comandos comandos | $($skills.Count) skills | tema | plugin de interfaz"
-Write-Host "  $mensajeTema"
-Write-Host ""
-Write-Host "  Siguiente paso: abre OpenCode en tu proyecto y escribe  /sp-inicio"
-Write-Host ""
+if ($resultado.Values -contains 'error') { exit 1 }

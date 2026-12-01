@@ -1,0 +1,10 @@
+{
+  "name": "spicenode",
+  "displayName": "SPICENODE",
+  "version": "1.0.0",
+  "description": "Método SPICENODE: examen del proyecto, documentación por capas, subagentes, ahorro de tokens y relevo entre sesiones.",
+  "author": { "name": "Equipo SPICENODE", "url": "https://github.com/SPICENODE" },
+  "homepage": "https://github.com/SPICENODE/agentes-spicenode/tree/claude",
+  "repository": "https://github.com/SPICENODE/agentes-spicenode",
+  "keywords": ["spicenode", "agentes", "tokens", "documentacion", "metodo"]
+}

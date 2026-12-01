@@ -1,0 +1,12 @@
+{
+  "name": "spicenode",
+  "owner": { "name": "Equipo SPICENODE", "url": "https://github.com/SPICENODE" },
+  "description": "Mod del método SPICENODE para Claude Code.",
+  "plugins": [
+    {
+      "name": "spicenode",
+      "source": "./claude",
+      "description": "Examen del proyecto, documentación por capas, subagentes, ahorro de tokens y relevo entre sesiones."
+    }
+  ]
+}
