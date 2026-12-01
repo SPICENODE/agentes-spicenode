@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SPICENODE · Documentación del método para OpenCode, Claude Code y Codex</title>
+<meta name="description" content="Instala el método SPICENODE en OpenCode, Claude Code y Codex: examen del proyecto, documentación por capas, subagentes, ahorro de tokens y relevo entre sesiones." />
+<link rel="icon" type="image/png" href="assets/icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --brand:#e5394f;--brand-2:#ff8391;--brand-deep:#940e2d;--brand-soft:#2a1419;
+  --bg:#0c0b0b;--bg-2:#121011;--surface:#161314;--surface-2:#1d191a;
+  --border:#ffffff14;--border-2:#ffffff24;
+  --text:#f4f1f0;--muted:#b5aeab;--subtle:#8a8381;
+  --ok:#2fbf86;--amber:#f0b03a;--blue:#5b93ea;--teal:#2bc0aa;--violet:#9b82f0;
+  --sans:'Geist',ui-sans-serif,system-ui,'Segoe UI',Roboto,sans-serif;
+  --mono:'Geist Mono',ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--brand-2);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.88em;background:#ffffff0d;border:1px solid var(--border);padding:1px 6px;border-radius:6px;color:#ffd5da}
+.glow{position:fixed;inset:-20vh -10vw auto auto;width:60vw;height:60vw;background:radial-gradient(circle,#a42a3955,transparent 65%);filter:blur(60px);pointer-events:none;z-index:0}
+
+/* layout */
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1320px;margin:0 auto}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 20px 28px 28px;border-right:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--text);margin-bottom:26px}
+.brand img{width:30px;height:30px;border-radius:8px}
+.brand b{color:var(--brand)}
+nav a{display:block;padding:6px 12px;margin:1px 0;border-radius:8px;color:var(--muted);font-size:14px;transition:background .2s,color .2s}
+nav a:hover{background:#ffffff0a;color:var(--text);text-decoration:none}
+nav a.on{background:var(--brand-soft);color:var(--text);box-shadow:inset 2px 0 0 var(--brand)}
+nav .grupo{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--subtle);margin:18px 12px 6px}
+main{padding:56px clamp(20px,5vw,72px) 100px;min-width:0}
+section{margin-bottom:72px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--brand-2);margin-bottom:10px}
+h1{font-size:clamp(38px,5vw,64px);line-height:1;letter-spacing:-.045em;margin:0 0 18px;font-weight:800}
+h1 span{color:var(--brand)}
+h2{font-size:clamp(26px,2.6vw,34px);letter-spacing:-.03em;margin:0 0 14px;line-height:1.15}
+h3{font-size:18px;letter-spacing:-.01em;margin:26px 0 8px}
+p{color:var(--muted);margin:0 0 14px}
+.lead{font-size:19px;max-width:66ch}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 28px}
+.pill{font-family:var(--mono);font-size:12.5px;padding:6px 12px;border-radius:99px;border:1px solid var(--border-2);color:var(--muted)}
+.pill.on{border-color:#e5394f88;color:var(--text);background:var(--brand-soft)}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--border-2);color:var(--text);background:#ffffff08;transition:transform .2s,background .2s}
+.btn:hover{text-decoration:none;transform:translateY(-1px);background:#ffffff12}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#f04d62}
+
+/* tarjetas */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+.card{border:1px solid var(--border);border-radius:16px;padding:20px;background:linear-gradient(180deg,#ffffff08,#ffffff02);transition:border-color .3s,transform .3s var(--ease)}
+.card:hover{border-color:#e5394f55;transform:translateY(-2px)}
+.card .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-2)}
+.card h3{margin:8px 0 6px}
+.card p{font-size:14.5px;margin:0}
+
+/* pasos */
+.paso{display:grid;grid-template-columns:44px 1fr;gap:16px;margin:22px 0}
+.paso .n{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-family:var(--mono);font-weight:600;background:var(--surface);border:1px solid #e5394f66;color:var(--brand-2)}
+.paso h3{margin:8px 0 8px}
+
+/* bloques de código */
+.code{position:relative;margin:12px 0 18px}
+pre{margin:0;font-family:var(--mono);font-size:13.5px;line-height:1.7;background:#0a0909;border:1px solid var(--border);border-radius:14px;padding:16px 18px;overflow:auto;color:#e4dfde}
+pre .c{color:#6f6a70}pre .g{color:#5fd6a8}
+.copy{position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--border-2);background:#1a1718;color:var(--muted);cursor:pointer;transition:all .2s}
+.copy:hover{color:var(--text);border-color:var(--brand)}
+.copy.ok{color:var(--ok);border-color:var(--ok)}
+
+/* pestañas */
+.tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);margin:6px 0 4px}
+.tabs button{font-family:var(--sans);font-size:14px;font-weight:600;padding:7px 14px;border-radius:9px;border:0;background:transparent;color:var(--muted);cursor:pointer;transition:all .2s}
+.tabs button.on{background:var(--brand);color:#fff}
+.tabs button:focus-visible,.copy:focus-visible,nav a:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px}
+[data-os]{display:none}[data-os].on{display:block}
+[data-tool]{display:none}[data-tool].on{display:block}
+
+/* tablas */
+.tabla{overflow:auto;border:1px solid var(--border);border-radius:14px;margin:14px 0 20px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);background:#ffffff05;font-weight:500}
+tr:last-child td{border-bottom:0}
+td{color:var(--muted)}td:first-child{color:var(--text)}
+
+/* avisos */
+.nota{border:1px solid var(--border-2);border-left:3px solid var(--brand);border-radius:12px;padding:14px 16px;background:#ffffff05;margin:16px 0;color:var(--muted);font-size:15px}
+.nota b{color:var(--text)}
+.nota.ok{border-left-color:var(--ok)}
+.nota.ambar{border-left-color:var(--amber)}
+
+/* FAQ */
+details{border:1px solid var(--border);border-radius:12px;margin:10px 0;background:#ffffff04}
+summary{cursor:pointer;padding:14px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--brand-2);font-family:var(--mono);transition:transform .3s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
+details>div{padding:0 16px 14px;color:var(--muted)}
+
+/* datos */
+.datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.dato{border:1px solid var(--border);border-radius:14px;padding:16px;background:#ffffff05}
+.dato b{display:block;font-size:30px;letter-spacing:-.04em;line-height:1.1}
+.dato span{font-size:13.5px;color:var(--muted)}
+.dato.hot{border-color:#2fbf8666}.dato.hot b{color:#5fd6a8}
+
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+footer{border-top:1px solid var(--border);padding-top:24px;color:var(--subtle);font-size:14px}
+
+.menu-btn{display:none}
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr}
+  aside{position:fixed;inset:0 30% 0 0;z-index:20;background:var(--bg);transform:translateX(-102%);transition:transform .35s var(--ease);height:100vh}
+  aside.open{transform:none;box-shadow:20px 0 60px #000}
+  .menu-btn{display:inline-flex;position:fixed;top:14px;right:14px;z-index:30;padding:9px 13px;border-radius:10px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font-weight:600;cursor:pointer}
+  main{padding-top:70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<button class="menu-btn" id="menuBtn" aria-controls="lateral" aria-expanded="false">Menú</button>
+
+<div class="layout">
+<aside id="lateral">
+  <a class="brand" href="#inicio"><img src="assets/icon.png" alt="" /> spice <b>node</b></a>
+  <nav aria-label="Secciones">
+    <div class="grupo">Empezar</div>
+    <a href="#que-es">Qué es</a>
+    <a href="#instalacion">Instalación</a>
+    <a href="#primer-uso">Primer uso</a>
+    <div class="grupo">Usar</div>
+    <a href="#comandos">Comandos</a>
+    <a href="#agentes">Subagentes</a>
+    <a href="#skills">Skills</a>
+    <a href="#herramientas">Por herramienta</a>
+    <a href="#tokens">Cómo ahorra tokens</a>
+    <div class="grupo">Gestionar</div>
+    <a href="#activar">Activar y desactivar</a>
+    <a href="#actualizar">Actualizar y desinstalar</a>
+    <a href="#problemas">Problemas frecuentes</a>
+    <a href="#contribuir">Contribuir</a>
+  </nav>
+</aside>
+
+<main>
+
+<section id="inicio" class="reveal">
+  <div class="eyebrow">Proyecto Intermodular · 2026</div>
+  <h1>El método <span>SPICENODE</span><br />para tus agentes de IA.</h1>
+  <p class="lead">Un examen inicial del proyecto, documentación por capas, subagentes especializados, ahorro de tokens y relevo entre sesiones. Un solo instalador lo pone en todas las herramientas que tengas.</p>
+  <div class="pills"><span class="pill on">OpenCode</span><span class="pill on">Claude Code</span><span class="pill on">Codex</span><span class="pill">Windows · Linux · macOS</span></div>
+  <div class="btns">
+    <a class="btn primary" href="#instalacion">Instalar en 2 minutos →</a>
+    <a class="btn" href="https://github.com/SPICENODE/agentes-spicenode">Ver en GitHub</a>
+  </div>
+</section>
+
+<section id="que-es" class="reveal">
+  <div class="eyebrow">01 · Qué es</div>
+  <h2>Menos tokens, más producto.</h2>
+  <p>Un agente sin contexto gasta la sesión explorando el repositorio, reabriendo decisiones e inventando convenciones. SPICENODE le da el contexto justo, en capas, y vigila el presupuesto para que nunca te quedes a mitad de tarea.</p>
+  <div class="cards">
+    <div class="card"><span class="k">Examen</span><h3>La IA conoce tu proyecto</h3><p><code>/sp-inicio</code> pregunta en 10 bloques y genera <code>AGENTS.md</code>, backlog, ADR y prompts.</p></div>
+    <div class="card"><span class="k">Capas</span><h3>Solo el contexto necesario</h3><p>Se carga <code>AGENTS.md</code> y la tarea, no el repositorio entero.</p></div>
+    <div class="card"><span class="k">Subagentes</span><h3>Cada uno a lo suyo</h3><p>Explorar, implementar, revisar, Git y registro, con permisos acotados.</p></div>
+    <div class="card"><span class="k">Relevo</span><h3>Nunca a medias</h3><p>Si se acaba el presupuesto, cierra lo empezado y deja el siguiente paso escrito.</p></div>
+  </div>
+</section>
+
+<section id="instalacion" class="reveal">
+  <div class="eyebrow">02 · Instalación</div>
+  <h2>Un instalador para todas tus herramientas.</h2>
+  <p>Detecta si tienes OpenCode, Claude Code o Codex e instala el método en cada uno.</p>
+  <div class="tabs" role="tablist" aria-label="Sistema operativo"><button data-set-os="win" class="on">Windows</button><button data-set-os="unix">Linux / macOS</button></div>
+
+  <div class="paso"><div class="n">1</div><div><h3>Descarga el repositorio</h3>
+    <div class="code"><pre>git clone https://github.com/SPICENODE/agentes-spicenode.git
+cd agentes-spicenode</pre><button class="copy">Copiar</button></div></div></div>
+
+  <div class="paso"><div class="n">2</div><div><h3>Ejecuta el instalador</h3>
+    <div data-os="win" class="on"><div class="code"><pre>powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Global -Tema -Ajustes</pre><button class="copy">Copiar</button></div></div>
+    <div data-os="unix"><div class="code"><pre>sh ./instalar.sh --global --tema --ajustes</pre><button class="copy">Copiar</button></div></div>
+    <div class="code"><pre><span class="c">  SPICENODE</span>
+  [x] OpenCode     detectado
+  [x] Claude Code  detectado
+  [ ] Codex        no encontrado
+<span class="c">  ---- Resumen ----</span>
+  OpenCode     <span class="g">ok</span>
+  Claude Code  <span class="g">ok</span></pre></div>
+    <div class="tabla"><table>
+      <tr><th>Opción</th><th>Qué hace</th></tr>
+      <tr><td><code>-Global</code> · <code>--global</code></td><td>Para todos tus proyectos. Sin ella, solo en el proyecto de la carpeta actual o en la ruta que indiques.</td></tr>
+      <tr><td><code>-Tema</code> · <code>--tema</code></td><td>Activa el tema de colores SPICENODE en OpenCode.</td></tr>
+      <tr><td><code>-Ajustes</code> · <code>--ajustes</code></td><td>En Claude Code: barra de estado, estilo SPICENODE y bloqueo de comandos Git peligrosos.</td></tr>
+      <tr><td><code>-Solo claude,codex</code> · <code>--solo claude,codex</code></td><td>Elegir herramientas en lugar de detectarlas.</td></tr>
+      <tr><td><code>-Todas</code> · <code>--todas</code></td><td>Instalar en las tres aunque no se detecten.</td></tr>
+    </table></div></div></div>
+
+  <div class="paso"><div class="n">3</div><div><h3>Reinicia tu herramienta y empieza</h3>
+    <p>Abre OpenCode, Claude Code o Codex en la carpeta de tu proyecto y escribe <code>/sp-inicio</code> (en Codex, <code>$sp-inicio</code>).</p></div></div>
+</section>
+
+<section id="primer-uso" class="reveal">
+  <div class="eyebrow">03 · Primer uso</div>
+  <h2>El examen del proyecto.</h2>
+  <div class="code"><pre>/sp-inicio Una web para que los alumnos reserven aulas de estudio</pre><button class="copy">Copiar</button></div>
+  <p>El agente te pregunta, con opciones para elegir, en <b>10 bloques</b>: visión · usuarios · alcance · datos · tecnología · arquitectura · seguridad y calidad · equipo y Git · diseño · riesgos. Repregunta lo que quede vago, te enseña un resumen y, cuando lo confirmas, genera:</p>
+  <div class="code"><pre>AGENTS.md                      <span class="c">← lo único que se carga siempre (corto)</span>
+CLAUDE.md                      <span class="c">← solo en Claude Code: importa AGENTS.md</span>
+docs/CONTEXT.md                <span class="c">← visión, usuarios, alcance, riesgos</span>
+docs/ARCHITECTURE.md           <span class="c">← estructura, capas, API, límites</span>
+docs/GIT_WORKFLOW.md           <span class="c">← ramas, commits, PR</span>
+docs/BACKLOG.md                <span class="c">← historias SP-01, SP-02… con criterios</span>
+docs/decisiones/ADR-000-stack.md
+prompts/00-contexto.md · prompts/NN-&lt;modulo&gt;.md
+docs/AI_LOG.md · docs/RELEVO.md</pre></div>
+  <div class="nota ok"><b>Un mismo proyecto, cualquier herramienta.</b> Todas leen el mismo <code>AGENTS.md</code>: cada persona del equipo puede usar la que prefiera sin repetir el examen.</div>
+</section>
+
+<section id="comandos" class="reveal">
+  <div class="eyebrow">04 · Comandos</div>
+  <h2>El día a día.</h2>
+  <div class="tabla"><table>
+    <tr><th>OpenCode · Claude Code</th><th>Codex</th><th>Para qué</th></tr>
+    <tr><td><code>/sp-inicio [idea]</code></td><td><code>$sp-inicio</code></td><td>Examen del proyecto y documentación por capas</td></tr>
+    <tr><td><code>/sp-tarea SP-03</code></td><td><code>$sp-tarea</code></td><td>Trabajar una historia cargando solo su contexto</td></tr>
+    <tr><td><code>/sp-buscar &lt;qué&gt;</code></td><td><code>$sp-buscar</code></td><td>Encontrar código: <code>ruta:línea</code>, sin volcar archivos</td></tr>
+    <tr><td><code>/sp-revisar</code></td><td><code>$sp-revisar</code></td><td>Revisión del diff: BLOCKER / MAJOR / MINOR / NIT + veredicto</td></tr>
+    <tr><td><code>/sp-pr #12</code></td><td><code>$sp-pr</code></td><td>Rama, commits y PR (pide permiso antes del push)</td></tr>
+    <tr><td><code>/sp-registro</code></td><td><code>$sp-registro</code></td><td>Añadir la sesión a <code>docs/AI_LOG.md</code></td></tr>
+    <tr><td><code>/sp-relevo</code></td><td><code>$sp-relevo</code></td><td>Cerrar antes de quedarte sin tokens y dejar el relevo escrito</td></tr>
+    <tr><td><code>/sp-retomar</code></td><td><code>$sp-retomar</code></td><td>Continuar desde <code>docs/RELEVO.md</code></td></tr>
+    <tr><td><code>/sp-breve [nivel]</code></td><td><code>$sp-breve</code></td><td>Modo cavernícola: <code>lite</code>, <code>normal</code>, <code>ultra</code>, <code>off</code></td></tr>
+  </table></div>
+  <p>Con el plugin de Claude Code los comandos llevan prefijo: <code>/spicenode:sp-inicio</code>.</p>
+  <h3>Un ciclo típico</h3>
+  <div class="code"><pre>/sp-tarea SP-03    <span class="c"># repite la tarea, implementa y prueba</span>
+/sp-revisar        <span class="c"># revisión independiente del diff</span>
+/sp-pr #12         <span class="c"># rama + commits + PR (tú autorizas el push)</span>
+/sp-registro       <span class="c"># queda constancia en AI_LOG</span></pre></div>
+</section>
+
+<section id="agentes" class="reveal">
+  <div class="eyebrow">05 · Subagentes</div>
+  <h2>Un equipo con permisos acotados.</h2>
+  <div class="cards">
+    <div class="card"><span class="k">spice-explorador</span><h3>Localiza</h3><p>Devuelve <code>ruta:línea</code>, nunca archivos enteros. Solo lectura.</p></div>
+    <div class="card"><span class="k">spice-implementador</span><h3>Implementa</h3><p>Prompt del módulo y ciclo prueba → código → prueba. No hace push.</p></div>
+    <div class="card"><span class="k">spice-revisor</span><h3>Revisa</h3><p>Severidades fijas y veredicto READY o CHANGES_REQUESTED. No edita.</p></div>
+    <div class="card"><span class="k">spice-git</span><h3>Publica</h3><p>Ramas, commits y PR con informe fijo. Sin force push ni reset --hard.</p></div>
+    <div class="card"><span class="k">spice-cronista</span><h3>Registra</h3><p>Entrada en <code>AI_LOG</code> solo con datos verificados.</p></div>
+  </div>
+  <p style="margin-top:16px">En OpenCode hay además dos agentes principales: <code>spice</code> (el que trabaja por capas) y <code>spice-entrevistador</code> (el examen). En Claude Code, <code>spice</code> es el estilo de salida SPICENODE; en Codex, las reglas del método en <code>AGENTS.md</code>.</p>
+</section>
+
+<section id="skills" class="reveal">
+  <div class="eyebrow">06 · Skills</div>
+  <h2>Conocimiento que se carga solo cuando hace falta.</h2>
+  <div class="cards">
+    <div class="card"><span class="k">cavernicola</span><h3>Respuestas mínimas</h3><p>Tres niveles. Nunca recorta código, comandos ni avisos de seguridad.</p></div>
+    <div class="card"><span class="k">contexto-por-capas</span><h3>Qué leer y en qué orden</h3><p>Para no explorar a ciegas ni releer lo que ya está en la conversación.</p></div>
+    <div class="card"><span class="k">fragmentacion</span><h3>Presupuesto y relevo</h3><p>Más del 50 %: construir · 25–50 %: cerrar · menos del 25 %: relevo.</p></div>
+    <div class="card"><span class="k">examen-proyecto</span><h3>Preguntas y plantillas</h3><p>Banco de preguntas en 10 bloques y plantillas de toda la documentación.</p></div>
+  </div>
+</section>
+
+<section id="herramientas" class="reveal">
+  <div class="eyebrow">07 · Por herramienta</div>
+  <h2>Lo mismo, adaptado a cada una.</h2>
+  <div class="tabs" role="tablist" aria-label="Herramienta"><button data-set-tool="opencode" class="on">OpenCode</button><button data-set-tool="claude">Claude Code</button><button data-set-tool="codex">Codex</button></div>
+
+  <div data-tool="opencode" class="on">
+    <div class="tabla"><table>
+      <tr><th>Pieza</th><th>Dónde se instala (global)</th></tr>
+      <tr><td>7 agentes · 9 comandos · 4 skills</td><td><code>~/.config/opencode/agents · commands · skills</code></td></tr>
+      <tr><td>Tema <code>spicenode</code> (claro y oscuro)</td><td><code>~/.config/opencode/themes/spicenode.json</code> · se cambia con <code>/themes</code></td></tr>
+      <tr><td>Plugin de interfaz</td><td><code>~/.config/opencode/plugins/spicenode/</code> · marca en el pie, aviso al arrancar y entradas en Ctrl+P</td></tr>
+    </table></div>
+    <p>Funciona con cualquier proveedor que tengas conectado en OpenCode (<code>opencode auth</code>), incluidos sus modelos gratuitos. Guía completa: <a href="https://github.com/SPICENODE/agentes-spicenode/tree/main/opencode">opencode/</a>.</p>
+  </div>
+
+  <div data-tool="claude">
+    <div class="tabla"><table>
+      <tr><th>Pieza</th><th>Dónde se instala (global)</th></tr>
+      <tr><td>5 subagentes · 9 comandos · 4 skills</td><td><code>~/.claude/agents · commands · skills</code></td></tr>
+      <tr><td>Estilo de salida SPICENODE</td><td><code>~/.claude/output-styles/</code> · se elige con <code>/output-style</code></td></tr>
+      <tr><td>Barra de estado (con <code>-Ajustes</code>)</td><td><code>◆ SPICENODE · contexto 62% · relevo pendiente</code> — ámbar al 50 %, rojo al 75 %</td></tr>
+    </table></div>
+    <p>También como plugin desde Claude Code:</p>
+    <div class="code"><pre>/plugin marketplace add SPICENODE/agentes-spicenode
+/plugin install spicenode@spicenode</pre><button class="copy">Copiar</button></div>
+    <p>Guía completa: <a href="https://github.com/SPICENODE/agentes-spicenode/tree/main/claude">claude/</a>.</p>
+  </div>
+
+  <div data-tool="codex">
+    <div class="tabla"><table>
+      <tr><th>Pieza</th><th>Dónde se instala (global)</th></tr>
+      <tr><td>13 skills (4 del método + 9 <code>$sp-…</code>)</td><td><code>~/.agents/skills/</code></td></tr>
+      <tr><td>5 subagentes en TOML</td><td><code>~/.codex/agents/</code></td></tr>
+      <tr><td>Reglas del método</td><td>Bloque delimitado en <code>~/.codex/AGENTS.md</code>; lo demás del archivo no se toca</td></tr>
+    </table></div>
+    <p>Las skills <code>$sp-…</code> solo se activan cuando las escribes: no ocupan contexto el resto del tiempo. Usa <code>/statusline</code> para ver el contexto y los límites del plan. Guía completa: <a href="https://github.com/SPICENODE/agentes-spicenode/tree/main/codex">codex/</a>.</p>
+  </div>
+</section>
+
+<section id="tokens" class="reveal">
+  <div class="eyebrow">08 · Cómo ahorra tokens</div>
+  <h2>Datos de una sesión real.</h2>
+  <p>Issue #164 de SPICENODE (roles administrativos y arrastre de ZIP), registrada en <code>AI_LOG</code>:</p>
+  <div class="datos">
+    <div class="dato"><b>10,8 k</b><span>tokens de contexto inicial por capas</span></div>
+    <div class="dato"><b>~252 k</b><span>lo que pesa toda la documentación</span></div>
+    <div class="dato hot"><b>97 %</b><span>de los tokens procesados, servidos desde caché</span></div>
+    <div class="dato"><b>153 ✓</b><span>pruebas de API en verde al cerrar la sesión</span></div>
+  </div>
+  <div class="tabla"><table>
+    <tr><th>Técnica</th><th>Efecto</th></tr>
+    <tr><td>Examen inicial</td><td>La IA no deduce el proyecto en cada sesión</td></tr>
+    <tr><td>Contexto por capas</td><td>Se carga <code>AGENTS.md</code> y la tarea, no el repositorio</td></tr>
+    <tr><td>Contexto estable</td><td>Lo que no cambia entre turnos se sirve desde caché</td></tr>
+    <tr><td>Explorador barato</td><td>Rutas y líneas en lugar de archivos completos</td></tr>
+    <tr><td>Salidas con plantilla y modo cavernícola</td><td>Menos tokens de salida en cada respuesta</td></tr>
+    <tr><td>Una tarea por sesión + relevo</td><td>Sin historial ajeno y sin sesiones perdidas a medias</td></tr>
+  </table></div>
+</section>
+
+<section id="activar" class="reveal">
+  <div class="eyebrow">09 · Activar y desactivar</div>
+  <h2>Apágalo sin perder tu configuración.</h2>
+  <div class="tabs" role="tablist" aria-label="Sistema operativo"><button data-set-os="win" class="on">Windows</button><button data-set-os="unix">Linux / macOS</button></div>
+  <div data-os="win" class="on"><div class="code"><pre>.\instalar.ps1 -Desactivar     <span class="c"># apagar</span>
+.\instalar.ps1 -Activar        <span class="c"># encender con las mismas opciones</span></pre><button class="copy">Copiar</button></div></div>
+  <div data-os="unix"><div class="code"><pre>sh ./instalar.sh --desactivar  <span class="c"># apagar</span>
+sh ./instalar.sh --activar     <span class="c"># encender con las mismas opciones</span></pre><button class="copy">Copiar</button></div></div>
+  <ul style="color:var(--muted)">
+    <li>El instalador recuerda las opciones de la última instalación en <code>~/.spicenode/instalacion.conf</code>.</li>
+    <li>Desactivar quita agentes, comandos, skills, tema, plugin y barra de estado. <b style="color:var(--text)">No toca la documentación de tus proyectos.</b></li>
+    <li>En Windows también quita de Claude Code la barra de estado y el estilo SPICENODE (los bloqueos de Git se mantienen).</li>
+  </ul>
+  <h3>Desde cada herramienta</h3>
+  <div class="tabla"><table>
+    <tr><th>Herramienta</th><th>Cómo desactivarlo</th></tr>
+    <tr><td>Claude Code (plugin)</td><td><code>claude plugin disable spicenode@spicenode</code> · para volver: <code>claude plugin enable spicenode@spicenode</code></td></tr>
+    <tr><td>Claude Code (script)</td><td><code>/output-style</code> → Default para el estilo; borra <code>statusLine</code> de <code>~/.claude/settings.json</code> para la barra</td></tr>
+    <tr><td>OpenCode</td><td>Plugin: <code>"plugins": ["*", "-spicenode"]</code> en <code>opencode.json</code> · tema: <code>/themes</code></td></tr>
+    <tr><td>Codex</td><td>Una skill: <code>[[skills.config]]</code> con <code>name = "sp-inicio"</code> y <code>enabled = false</code> en <code>config.toml</code></td></tr>
+  </table></div>
+</section>
+
+<section id="actualizar" class="reveal">
+  <div class="eyebrow">10 · Actualizar y desinstalar</div>
+  <h2>Siempre al día.</h2>
+  <div class="tabs" role="tablist" aria-label="Sistema operativo"><button data-set-os="win" class="on">Windows</button><button data-set-os="unix">Linux / macOS</button></div>
+  <div data-os="win" class="on"><div class="code"><pre>.\instalar.ps1 -Global -Actualizar    <span class="c"># descarga la última versión y reinstala</span>
+.\instalar.ps1 -Global -Desinstalar   <span class="c"># quitarlo de todas y olvidar la configuración</span></pre><button class="copy">Copiar</button></div></div>
+  <div data-os="unix"><div class="code"><pre>sh ./instalar.sh --global --actualizar    <span class="c"># descarga la última versión y reinstala</span>
+sh ./instalar.sh --global --desinstalar   <span class="c"># quitarlo de todas y olvidar la configuración</span></pre><button class="copy">Copiar</button></div></div>
+  <div class="nota ambar"><b>Ojo:</b> actualizar sustituye los archivos del mod. Si cambiaste algo a mano (por ejemplo, el modelo de un agente), anótalo antes.</div>
+</section>
+
+<section id="problemas" class="reveal">
+  <div class="eyebrow">11 · Problemas frecuentes</div>
+  <h2>Si algo no aparece.</h2>
+  <details><summary>No aparecen los comandos /sp-…</summary><div>Cierra y vuelve a abrir la herramienta. En OpenCode, si sigue igual: <code>opencode service restart</code>. Con el plugin de Claude Code recuerda el prefijo <code>/spicenode:</code>.</div></details>
+  <details><summary>«No se puede ejecutar scripts en este sistema» (Windows)</summary><div>Usa el comando completo: <code>powershell -ExecutionPolicy Bypass -File .\instalar.ps1 …</code></div></details>
+  <details><summary>El instalador no detecta una herramienta</summary><div>Busca el comando (<code>opencode</code>, <code>claude</code>, <code>codex</code>) o su carpeta de configuración. Fuerza la instalación con <code>-Solo claude</code> o <code>-Todas</code>.</div></details>
+  <details><summary>-Activar dice que no hay una instalación registrada</summary><div>El registro se guarda desde esta versión del instalador. Ejecuta una vez la instalación normal (<code>.\instalar.ps1 -Global -Tema -Ajustes</code>) y a partir de ahí ya podrás desactivar y activar.</div></details>
+  <details><summary>La barra de estado de Claude Code no se ve</summary><div>Acepta la confianza de la carpeta al abrir Claude Code y comprueba <code>statusLine</code> en <code>settings.json</code>.</div></details>
+  <details><summary>Un comando falla al empezar</summary><div><code>/sp-revisar</code>, <code>/sp-pr</code>, <code>/sp-registro</code> y <code>/sp-retomar</code> leen el estado de Git: el proyecto tiene que ser un repositorio Git.</div></details>
+</section>
+
+<section id="contribuir" class="reveal">
+  <div class="eyebrow">12 · Contribuir</div>
+  <h2>Una sola fuente.</h2>
+  <p>Los agentes, comandos y skills se editan en <code>opencode/</code>. Después, un script regenera las versiones de Claude Code y Codex:</p>
+  <div class="code"><pre>python scripts/generar-versiones.py</pre><button class="copy">Copiar</button></div>
+  <div class="code"><pre>instalar.ps1 · instalar.sh     <span class="c">instalador único</span>
+opencode/                      <span class="c">versión OpenCode — fuente del método</span>
+claude/                        <span class="c">versión Claude Code (incluye el plugin)</span>
+codex/                         <span class="c">versión Codex</span>
+docs/                          <span class="c">esta web</span>
+scripts/generar-versiones.py   <span class="c">regenera claude/ y codex/</span></pre></div>
+</section>
+
+<footer>Hecho por el equipo de <b style="color:var(--text)">SPICENODE</b> · Proyecto Intermodular 2026 · <a href="https://github.com/SPICENODE/agentes-spicenode">github.com/SPICENODE/agentes-spicenode</a></footer>
+</main>
+</div>
+
+<script>
+(() => {
+  // Pestañas de sistema operativo, sincronizadas en toda la página y recordadas.
+  const setOS = (os) => {
+    document.querySelectorAll('[data-set-os]').forEach(b => b.classList.toggle('on', b.dataset.setOs === os));
+    document.querySelectorAll('[data-os]').forEach(el => el.classList.toggle('on', el.dataset.os === os));
+    try { localStorage.setItem('spicenode-os', os) } catch {}
+  };
+  document.querySelectorAll('[data-set-os]').forEach(b => b.addEventListener('click', () => setOS(b.dataset.setOs)));
+  const guardado = (() => { try { return localStorage.getItem('spicenode-os') } catch { return null } })();
+  setOS(guardado || (/Win/i.test(navigator.platform || navigator.userAgent) ? 'win' : 'unix'));
+
+  // Pestañas de herramienta.
+  document.querySelectorAll('[data-set-tool]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-set-tool]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-tool]').forEach(el => el.classList.toggle('on', el.dataset.tool === b.dataset.setTool));
+  }));
+
+  // Copiar comandos (sin los comentarios).
+  document.querySelectorAll('.copy').forEach(btn => btn.addEventListener('click', async () => {
+    const pre = btn.parentElement.querySelector('pre');
+    const texto = [...pre.childNodes].filter(n => !(n.classList && n.classList.contains('c'))).map(n => n.textContent).join('')
+      .split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
+    try { await navigator.clipboard.writeText(texto); btn.textContent = 'Copiado'; btn.classList.add('ok') }
+    catch { btn.textContent = 'Selecciona y copia' }
+    setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('ok') }, 1600);
+  }));
+
+  // Menú lateral en móvil.
+  const lateral = document.getElementById('lateral'), menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', () => { const abierto = lateral.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', abierto) });
+  lateral.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { lateral.classList.remove('open'); menuBtn.setAttribute('aria-expanded', false) }));
+
+  // Sección activa en el menú y aparición suave.
+  const enlaces = [...document.querySelectorAll('nav a')];
+  const obs = new IntersectionObserver(entradas => entradas.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('in');
+      enlaces.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+    }
+  }), { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section').forEach(s => obs.observe(s));
+  const aparecer = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in') }), { threshold: .08 });
+  document.querySelectorAll('.reveal').forEach(s => aparecer.observe(s));
+})();
+</script>
+</body>
+</html>

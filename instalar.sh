@@ -8,10 +8,13 @@
 #   ./instalar.sh --global --solo claude,codex   # elegir herramientas
 #   ./instalar.sh --global --actualizar          # descargar la última versión y reinstalar
 #   ./instalar.sh --global --desinstalar         # quitarlo de todas
+#   ./instalar.sh --desactivar                   # apagarlo recordando cómo estaba instalado
+#   ./instalar.sh --activar                      # volver a encenderlo con las mismas opciones
 set -eu
 
 RAIZ="$(cd "$(dirname "$0")" && pwd)"
 GLOBAL=0; TEMA=0; AJUSTES=0; ACTUALIZAR=0; DESINSTALAR=0; TODAS=0; SOLO=""; PROYECTO="$(pwd)"
+DESACTIVAR=0; ACTIVAR=0; SOLO_DESACTIVAR=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --global) GLOBAL=1 ;;
@@ -19,14 +22,39 @@ while [ $# -gt 0 ]; do
     --ajustes) AJUSTES=1 ;;
     --actualizar) ACTUALIZAR=1 ;;
     --desinstalar) DESINSTALAR=1 ;;
+    --desactivar) DESACTIVAR=1 ;;
+    --activar) ACTIVAR=1 ;;
     --todas) TODAS=1 ;;
     --solo) shift; SOLO="${1:-}" ;;
     --solo=*) SOLO="${1#--solo=}" ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) PROYECTO="$1" ;;
   esac
   shift
 done
+
+# Estado de la última instalación, para --desactivar / --activar.
+ESTADO="$HOME/.spicenode/instalacion.conf"
+leer_estado() { sed -n "s/^$1=//p" "$ESTADO" | head -n 1; }
+guardar_estado() {
+  mkdir -p "$(dirname "$ESTADO")"
+  printf 'GLOBAL=%s\nPROYECTO=%s\nHERRAMIENTAS=%s\nTEMA=%s\nAJUSTES=%s\nACTIVO=%s\n' \
+    "$GLOBAL" "$PROYECTO" "$(echo $ELEGIDAS)" "$TEMA" "$AJUSTES" "$1" > "$ESTADO"
+}
+
+if [ "$DESACTIVAR" -eq 1 ] || [ "$ACTIVAR" -eq 1 ]; then
+  [ "$DESACTIVAR" -eq 1 ] && [ "$ACTIVAR" -eq 1 ] && { echo "Usa --desactivar o --activar, no los dos." >&2; exit 1; }
+  [ -f "$ESTADO" ] || { echo "No hay una instalación registrada. Instala primero, por ejemplo: ./instalar.sh --global" >&2; exit 1; }
+  GLOBAL=$(leer_estado GLOBAL); PROYECTO=$(leer_estado PROYECTO)
+  SOLO=$(leer_estado HERRAMIENTAS | tr ' ' ',')
+  TEMA=$(leer_estado TEMA); AJUSTES=$(leer_estado AJUSTES)
+  if [ "$DESACTIVAR" -eq 1 ]; then
+    [ "$(leer_estado ACTIVO)" = "0" ] && { echo "SPICENODE ya está desactivado. Usa --activar para encenderlo."; exit 0; }
+    DESINSTALAR=1; SOLO_DESACTIVAR=1
+  elif [ "$(leer_estado ACTIVO)" = "1" ]; then
+    echo "SPICENODE ya está activado. Reinstalando con las mismas opciones..."
+  fi
+fi
 
 if [ "$ACTUALIZAR" -eq 1 ]; then
   echo "Descargando la última versión..."
@@ -95,9 +123,19 @@ done
 
 echo "---- Resumen ----"
 printf '%s' "$RESUMEN"
-if [ "$DESINSTALAR" -eq 0 ]; then
-  echo ""
-  echo "  Primer paso en tu proyecto:  /sp-inicio  (en Codex:  \$sp-inicio)"
+if [ "$FALLOS" -eq 0 ]; then
+  if [ "$SOLO_DESACTIVAR" -eq 1 ]; then
+    guardar_estado 0
+    echo ""
+    echo "  SPICENODE desactivado. Para encenderlo:  ./instalar.sh --activar"
+  elif [ "$DESINSTALAR" -eq 1 ]; then
+    rm -f "$ESTADO"
+  else
+    guardar_estado 1
+    echo ""
+    echo "  Primer paso en tu proyecto:  /sp-inicio  (en Codex:  \$sp-inicio)"
+    echo "  Para apagarlo sin perder la configuración:  ./instalar.sh --desactivar"
+  fi
 fi
 echo ""
 exit "$FALLOS"

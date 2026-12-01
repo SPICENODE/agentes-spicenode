@@ -46,8 +46,23 @@ function Remove-Mod {
 
 if ($Desinstalar) {
   Remove-Mod
+  # Quita de settings.json la barra de estado y el estilo SPICENODE (solo si son los nuestros).
+  $ajustesRuta = Join-Path $destino 'settings.json'
+  if (Test-Path $ajustesRuta) {
+    $json = Get-Content $ajustesRuta -Raw -Encoding UTF8 | ConvertFrom-Json
+    $cambiado = $false
+    if ($json.PSObject.Properties.Name -contains 'statusLine' -and "$($json.statusLine.command)" -match 'spicenode') {
+      $json.PSObject.Properties.Remove('statusLine'); $cambiado = $true
+    }
+    if ($json.PSObject.Properties.Name -contains 'outputStyle' -and $json.outputStyle -eq 'SPICENODE') {
+      $json.PSObject.Properties.Remove('outputStyle'); $cambiado = $true
+    }
+    if ($cambiado) {
+      [System.IO.File]::WriteAllText($ajustesRuta, ($json | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
+      Write-Host "Barra de estado y estilo SPICENODE quitados de $ajustesRuta"
+    }
+  }
   Write-Host "SPICENODE desinstalado de $destino" -ForegroundColor Yellow
-  Write-Host "Si usaste -Ajustes, quita statusLine y outputStyle de settings.json (hay copia en settings.json.bak)."
   exit 0
 }
 

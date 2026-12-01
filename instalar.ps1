@@ -10,6 +10,8 @@
   .\instalar.ps1 -Global -Solo claude,codex   # elegir herramientas
   .\instalar.ps1 -Global -Actualizar          # descargar la ultima version y reinstalar
   .\instalar.ps1 -Global -Desinstalar         # quitarlo de todas
+  .\instalar.ps1 -Desactivar                  # apagarlo recordando como estaba instalado
+  .\instalar.ps1 -Activar                     # volver a encenderlo con las mismas opciones
 #>
 param(
   [string]$Proyecto = (Get-Location).Path,
@@ -19,9 +21,49 @@ param(
   [switch]$Tema,
   [switch]$Ajustes,
   [switch]$Actualizar,
-  [switch]$Desinstalar
+  [switch]$Desinstalar,
+  [switch]$Desactivar,
+  [switch]$Activar
 )
 $ErrorActionPreference = 'Stop'
+
+# Estado de la ultima instalacion, para -Desactivar / -Activar.
+$estadoRuta = Join-Path $HOME '.spicenode\instalacion.conf'
+function Read-Estado {
+  if (-not (Test-Path $estadoRuta)) {
+    throw "No hay una instalacion registrada. Instala primero, por ejemplo: .\instalar.ps1 -Global"
+  }
+  $e = @{}
+  foreach ($l in Get-Content $estadoRuta -Encoding UTF8) {
+    if ($l -match '^([A-Z]+)=(.*)$') { $e[$Matches[1]] = $Matches[2] }
+  }
+  return $e
+}
+function Save-Estado([string[]]$herr, [bool]$activo) {
+  New-Item -ItemType Directory -Force -Path (Split-Path $estadoRuta) | Out-Null
+  $lineas = @(
+    "GLOBAL=$([int][bool]$Global)", "PROYECTO=$Proyecto", "HERRAMIENTAS=$($herr -join ' ')",
+    "TEMA=$([int][bool]$Tema)", "AJUSTES=$([int][bool]$Ajustes)", "ACTIVO=$([int]$activo)"
+  )
+  [System.IO.File]::WriteAllLines($estadoRuta, $lineas, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+$soloDesactivar = $false
+if ($Desactivar -or $Activar) {
+  if ($Desactivar -and $Activar) { throw "Usa -Desactivar o -Activar, no los dos." }
+  $guardado = Read-Estado
+  $Global = $guardado.GLOBAL -eq '1'
+  $Proyecto = $guardado.PROYECTO
+  $Solo = @($guardado.HERRAMIENTAS -split ' ' | Where-Object { $_ })
+  $Tema = $guardado.TEMA -eq '1'
+  $Ajustes = $guardado.AJUSTES -eq '1'
+  if ($Desactivar) {
+    if ($guardado.ACTIVO -eq '0') { Write-Host "SPICENODE ya esta desactivado. Usa -Activar para encenderlo."; exit 0 }
+    $Desinstalar = $true; $soloDesactivar = $true
+  } elseif ($guardado.ACTIVO -eq '1') {
+    Write-Host "SPICENODE ya esta activado. Reinstalando con las mismas opciones..."
+  }
+}
 
 $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
 $herramientas = [ordered]@{
@@ -91,9 +133,20 @@ foreach ($clave in $resultado.Keys) {
   $color = if ($resultado[$clave] -eq 'ok') { 'Green' } else { 'Red' }
   Write-Host ("  {0,-12} {1}" -f $herramientas[$clave].nombre, $resultado[$clave]) -ForegroundColor $color
 }
-if (-not $Desinstalar) {
-  Write-Host ""
-  Write-Host "  Primer paso en tu proyecto:  /sp-inicio  (en Codex:  `$sp-inicio)"
+$todoOk = -not ($resultado.Values -contains 'error')
+if ($todoOk) {
+  if ($soloDesactivar) {
+    Save-Estado $elegidas $false
+    Write-Host ""
+    Write-Host "  SPICENODE desactivado. Para encenderlo:  .\instalar.ps1 -Activar"
+  } elseif ($Desinstalar) {
+    if (Test-Path $estadoRuta) { Remove-Item $estadoRuta -Force }
+  } else {
+    Save-Estado $elegidas $true
+    Write-Host ""
+    Write-Host "  Primer paso en tu proyecto:  /sp-inicio  (en Codex:  `$sp-inicio)"
+    Write-Host "  Para apagarlo sin perder la configuracion:  .\instalar.ps1 -Desactivar"
+  }
 }
 Write-Host ""
-if ($resultado.Values -contains 'error') { exit 1 }
+if (-not $todoOk) { exit 1 }
