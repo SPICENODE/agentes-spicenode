@@ -2,6 +2,17 @@
 
 **El método de trabajo de SPICENODE, listo para usar en OpenCode.**
 
+> **¿Usas otra herramienta?** Cada una tiene su rama con el mismo método adaptado:
+>
+> | Herramienta     | Rama                                                                     | Instalación                                                  |
+> | --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
+> | **OpenCode**    | `main` (esta)                                                            | ver abajo                                                    |
+> | **Claude Code** | [`claude`](https://github.com/SPICENODE/agentes-spicenode/tree/claude)   | `git clone -b claude https://github.com/SPICENODE/agentes-spicenode.git` |
+> | **Codex**       | [`codex`](https://github.com/SPICENODE/agentes-spicenode/tree/codex)     | `git clone -b codex https://github.com/SPICENODE/agentes-spicenode.git`  |
+>
+> Todas generan el mismo `AGENTS.md` con `/sp-inicio` (`$sp-inicio` en Codex), así que
+> en un mismo equipo cada persona puede usar la herramienta que prefiera.
+
 Siete agentes, nueve comandos, cuatro skills, un tema de colores y un plugin de
 interfaz que hacen que la IA trabaje con poco
 contexto, pocas vueltas y sin dejarte tirado cuando se acaban los tokens. Lo
