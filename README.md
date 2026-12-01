@@ -2,7 +2,8 @@
 
 **El método de trabajo de SPICENODE, listo para usar en OpenCode.**
 
-Siete agentes, nueve comandos y cuatro skills que hacen que la IA trabaje con poco
+Siete agentes, nueve comandos, cuatro skills, un tema de colores y un plugin de
+interfaz que hacen que la IA trabaje con poco
 contexto, pocas vueltas y sin dejarte tirado cuando se acaban los tokens. Lo
 construimos para nuestro proyecto intermodular y lo compartimos para que cualquier
 equipo de clase pueda usarlo en el suyo.
@@ -22,11 +23,12 @@ equipo de clase pueda usarlo en el suyo.
 5. [El día a día](#el-día-a-día)
 6. [Los agentes](#los-agentes)
 7. [Las skills](#las-skills)
-8. [Cómo ahorra tokens](#cómo-ahorra-tokens)
-9. [Elegir modelo para cada agente](#elegir-modelo-para-cada-agente)
-10. [Actualizar y desinstalar](#actualizar-y-desinstalar)
-11. [Problemas frecuentes](#problemas-frecuentes)
-12. [Qué hay en este repositorio](#qué-hay-en-este-repositorio)
+8. [Tema e interfaz SPICENODE](#tema-e-interfaz-spicenode)
+9. [Cómo ahorra tokens](#cómo-ahorra-tokens)
+10. [Elegir proveedor y modelo](#elegir-proveedor-y-modelo)
+11. [Actualizar y desinstalar](#actualizar-y-desinstalar)
+12. [Problemas frecuentes](#problemas-frecuentes)
+13. [Qué hay en este repositorio](#qué-hay-en-este-repositorio)
 
 ---
 
@@ -48,7 +50,8 @@ equipo de clase pueda usarlo en el suyo.
 - **OpenCode 2.x.** Compruébalo con `opencode --version`. Si tienes una versión
   anterior: `opencode upgrade`.
 - **Git** (los comandos usan `git status`, `git diff` y `git log`).
-- Cualquier proveedor o modelo configurado en OpenCode, incluidos los gratuitos.
+- Cualquier proveedor o modelo configurado en OpenCode (OpenAI, Anthropic, Google,
+  los modelos gratuitos de OpenCode…). Ver [Elegir proveedor y modelo](#elegir-proveedor-y-modelo).
 
 ## Instalación en 2 minutos
 
@@ -67,8 +70,11 @@ Elige **una** de las dos opciones.
 
 | Sistema         | Comando                                                        |
 | --------------- | -------------------------------------------------------------- |
-| Windows         | `powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Global` |
-| Linux / macOS   | `sh ./instalar.sh --global`                                    |
+| Windows         | `powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Global -Tema` |
+| Linux / macOS   | `sh ./instalar.sh --global --tema`                                    |
+
+`-Tema` / `--tema` deja activado el tema de colores SPICENODE. Si prefieres conservar
+tu tema actual, quita esa opción: podrás elegirlo cuando quieras con `/themes`.
 
 **Opción B · Solo en un proyecto** (se guarda en `<proyecto>/.opencode/` y puedes
 subirlo al repositorio para que todo el equipo lo tenga)
@@ -82,7 +88,8 @@ Al terminar verás:
 
 ```
   SPICENODE instalado en ...
-  7 agentes | 9 comandos | 4 skills
+  7 agentes | 9 comandos | 4 skills | tema | plugin de interfaz
+  Tema: spicenode activado en ...
 
   Siguiente paso: abre OpenCode en tu proyecto y escribe  /sp-inicio
 ```
@@ -187,6 +194,24 @@ el chat.
 Los agentes las cargan solos cuando hacen falta. También puedes pedirlas en el chat
 con `@cavernicola`, `@fragmentacion`…
 
+## Tema e interfaz SPICENODE
+
+El mod también cambia el aspecto de OpenCode para que se vea que trabajas con el
+método:
+
+| Qué                        | Dónde                         | Qué hace                                                       |
+| -------------------------- | ----------------------------- | -------------------------------------------------------------- |
+| Tema **spicenode**         | `themes/spicenode.json`       | Colores de SPICENODE: rojo de marca, fondos casi negros, modo claro y oscuro |
+| Marca en el pie            | plugin `spicenode`            | `◆ SPICENODE` abajo, con avisos «relevo pendiente» o «/sp-inicio» |
+| Aviso al arrancar          | plugin `spicenode`            | Te dice si el proyecto está sin preparar o si hay un relevo pendiente |
+| Paleta de comandos (Ctrl+P) | plugin `spicenode`           | «SPICENODE: chuleta de comandos» y «SPICENODE: ver relevo pendiente» |
+
+**Cambiar de tema**: escribe `/themes` en OpenCode y elige `spicenode` (o vuelve al
+que tenías). El tema se guarda en `~/.config/opencode/cli.json`.
+
+El plugin no necesita instalar nada más: OpenCode lo carga directamente desde
+`plugins/spicenode/`.
+
 ## Cómo ahorra tokens
 
 | Técnica                        | Dónde está                         | Efecto                                                  |
@@ -205,9 +230,19 @@ En nuestra sesión real de la issue #164, el contexto inicial por capas ocupó u
 **10,8 k tokens** frente a los ~252 k de toda la documentación, y el **97 %** de los
 tokens procesados se sirvió desde caché.
 
-## Elegir modelo para cada agente
+## Elegir proveedor y modelo
 
-Por defecto, todos usan el modelo que tengas seleccionado en OpenCode. Para ahorrar,
+El mod no depende de ningún proveedor: los agentes, comandos y skills son archivos de
+OpenCode y funcionan con cualquier modelo que tengas conectado.
+
+| Proveedor                         | Cómo conectarlo en OpenCode                                    |
+| --------------------------------- | -------------------------------------------------------------- |
+| Modelos gratuitos de OpenCode     | Vienen de serie: elígelos con `opencode models`                |
+| OpenAI (incluida tu cuenta de ChatGPT) | `opencode auth` y elige OpenAI                            |
+| Anthropic                         | `opencode auth` y elige Anthropic (clave de API)               |
+| Google, OpenRouter, locales…      | `opencode auth` o la sección `providers` de `opencode.json`    |
+
+Por defecto, todos los agentes usan el modelo que tengas seleccionado. Para ahorrar,
 puedes poner un modelo pequeño o gratuito en los agentes mecánicos (explorador, git,
 cronista) y dejar el bueno para `spice` y el implementador.
 
@@ -225,18 +260,23 @@ model: proveedor/modelo
 
 ## Actualizar y desinstalar
 
-**Actualizar** (repite la instalación con la misma opción que usaste):
+**Actualizar** (un solo comando: descarga la última versión y reinstala):
 
 ```bash
 cd agentes-spicenode
-git pull
-sh ./instalar.sh --global                                   # Linux / macOS
-powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Global   # Windows
+sh ./instalar.sh --global --actualizar                                   # Linux / macOS
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Global -Actualizar   # Windows
 ```
 
+Usa la misma opción que en la instalación (`--global` o la ruta del proyecto) y añade
+`--tema` / `-Tema` si quieres reactivar el tema. Después cierra y vuelve a abrir
+OpenCode. Si personalizaste algún agente instalado (por ejemplo su `model:`), anótalo
+antes: la actualización sustituye los archivos del mod.
+
 **Desinstalar**: añade `--desinstalar` (Linux/macOS) o `-Desinstalar` (Windows) al
-mismo comando. Solo se borran los archivos del mod (`spice*`, `sp-*` y sus cuatro
-skills); tu documentación del proyecto no se toca.
+mismo comando. Solo se borran los archivos del mod (`spice*`, `sp-*`, sus cuatro
+skills, el tema y el plugin); tu documentación del proyecto no se toca. Si tenías el
+tema activado, elige otro con `/themes`.
 
 ## Problemas frecuentes
 
@@ -247,6 +287,10 @@ plano: `opencode service restart`.
 **«No se puede ejecutar scripts en este sistema» (Windows)**
 Usa el comando completo con `powershell -ExecutionPolicy Bypass -File …` como en la
 tabla de instalación.
+
+**No veo `◆ SPICENODE` en el pie de la pantalla**
+Cierra OpenCode por completo y ejecuta `opencode service restart`. Comprueba con
+`opencode plugin list` que aparece `spicenode`.
 
 **El agente pide permiso para cada comando de Git**
 Es intencionado en `spice-git` y `spice-revisor`: solo los comandos de lectura
@@ -266,6 +310,12 @@ proyecto, súbelo al repositorio y todo el equipo tendrá el cambio.
 .opencode/
   agents/      7 agentes (spice*.md)
   commands/    9 comandos (sp-*.md)
+  themes/
+    spicenode.json                 tema de colores (claro y oscuro)
+  plugins/
+    spicenode/
+      server.ts                    registro del plugin
+      tui.tsx                      marca en el pie, avisos y paleta de comandos
   skills/
     cavernicola/
     contexto-por-capas/
