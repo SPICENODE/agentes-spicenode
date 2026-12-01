@@ -238,7 +238,7 @@ OpenCode y funcionan con cualquier modelo que tengas conectado.
 | Proveedor                         | Cómo conectarlo en OpenCode                                    |
 | --------------------------------- | -------------------------------------------------------------- |
 | Modelos gratuitos de OpenCode     | Vienen de serie: elígelos con `opencode models`                |
-| OpenAI (incluida tu cuenta de ChatGPT) | `opencode auth` y elige OpenAI                            |
+| OpenAI                            | `opencode auth` y elige OpenAI                                 |
 | Anthropic                         | `opencode auth` y elige Anthropic (clave de API)               |
 | Google, OpenRouter, locales…      | `opencode auth` o la sección `providers` de `opencode.json`    |
 
