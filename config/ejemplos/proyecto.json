@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "tipo": "preferencias",
+  "comun": {
+    "idioma": "es",
+    "detalle": "lite",
+    "agentes": {
+      "spice-explorador": {
+        "activo": false
+      }
+    },
+    "flujos": {
+      "sp-registro": true
+    }
+  },
+  "clientes": {
+    "codex": {
+      "detalle": "normal"
+    }
+  }
+}

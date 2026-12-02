@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tipo": "politica",
+  "comun": {
+    "acciones": {
+      "publicacion": false
+    },
+    "proveedores_permitidos": [
+      "proveedor-ejemplo"
+    ]
+  },
+  "clientes": {
+    "codex": {
+      "acciones": {
+        "terminal": false
+      }
+    }
+  }
+}

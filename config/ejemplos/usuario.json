@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "tipo": "preferencias",
+  "clientes": {
+    "codex": {
+      "agentes": {
+        "spice-revisor": {
+          "modelo": {
+            "proveedor": "proveedor-ejemplo",
+            "id": "modelo-ejemplo",
+            "credencial": {
+              "tipo": "env",
+              "nombre": "SPICENODE_TOKEN_EJEMPLO"
+            }
+          }
+        }
+      }
+    }
+  }
+}
