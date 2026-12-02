@@ -145,6 +145,14 @@ def yaml_texto(valor):
     return valor
 
 
+def campos_modelo_yaml(modelo):
+    return [f"{clave}: {json.dumps(valor, ensure_ascii=False)}" for clave, valor in modelo.items()]
+
+
+def campos_modelo_toml(modelo):
+    return "".join(f"{clave} = {json.dumps(valor)}\n" for clave, valor in modelo.items())
+
+
 def markdown(campos, cuerpo):
     return "---\n" + "\n".join(campos) + "\n---\n\n" + cuerpo
 
@@ -174,8 +182,9 @@ def modo_flujo(cliente, catalogo, perfil, comando, agente):
 
 def renderizar(catalogo, textos, cliente, perfil, *, asignaciones=None, flujos=None,
                agentes_paquete=None, terminal=True, delegacion=True, publicacion=True,
-               roles_pendientes=None):
+               roles_pendientes=None, modelos=None):
     validar_perfil(cliente, perfil, catalogo)
+    modelos = modelos or {}
     salida = {}
     rutas_ocupadas = set()
 
@@ -303,10 +312,12 @@ def renderizar(catalogo, textos, cliente, perfil, *, asignaciones=None, flujos=N
             continue
         cuerpo_rol = instrucciones(cuerpo(f"roles/{nombre}.md"))
         descripcion = metadato("roles", nombre, rol, "descripcion")
+        modelo = modelos.get(nombre, {})
         if cliente == "opencode":
             ajustes = perfil["roles"][nombre]
             campos = [f"description: {yaml_texto(descripcion)}", f"mode: {ajustes['mode']}",
                       f"color: {json.dumps(ajustes['color'])}"]
+            campos.extend(campos_modelo_yaml(modelo))
             if "steps" in ajustes:
                 campos.append(f"steps: {ajustes['steps']}")
             excluidas = {accion for accion, disponible in (("shell", terminal), ("subagent", delegacion))
@@ -329,7 +340,10 @@ def renderizar(catalogo, textos, cliente, perfil, *, asignaciones=None, flujos=N
                          if not disponible]
             if excluidas:
                 campos.append(f"disallowedTools: {', '.join(excluidas)}")
-            campos.extend(("model: inherit", f"color: {ajustes['color']}"))
+            if "model" not in modelo:
+                campos.append("model: inherit")
+            campos.extend(campos_modelo_yaml(modelo))
+            campos.append(f"color: {ajustes['color']}")
             agregar(f"agents/{nombre}.md", markdown(campos, cuerpo_rol))
         elif rol["funcion"] == "delegado":
             instrucciones_agente = cuerpo_rol.rstrip()
@@ -340,6 +354,7 @@ def renderizar(catalogo, textos, cliente, perfil, *, asignaciones=None, flujos=N
             if datos != {"name": nombre, "description": descripcion,
                          "developer_instructions": instrucciones_agente + "\n"}:
                 raise ValueError(f"{cliente}/{nombre}: instrucciones TOML inválidas")
+            contenido += campos_modelo_toml(modelo)
             if not terminal:
                 contenido += "\n[features]\nshell_tool = false\n"
             agregar(f"agents/{nombre}.toml", contenido)

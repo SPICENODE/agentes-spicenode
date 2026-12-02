@@ -15,8 +15,7 @@ mantenimiento del producto. Los ajustes de los usuarios se resuelven desde capas
 externas a los artefactos generados. El contrato de configuración v1 admite los
 campos opcionales `roles` y `agentes.<id>.perfil` y sigue aceptando documentos
 previos. Cada perfil se reemplaza como una unidad al sobrescribirlo. El modelo
-sigue el contrato de configuración anterior. La selección real del proveedor y
-del modelo se implementará en una integración posterior.
+sigue el [contrato de selección por cliente](ADR-004-modelos-y-proveedores.md).
 
 Los roles del paquete tienen asignación por defecto y los agentes pueden
 desactivarse de forma individual. Para usar un conjunto reducido, desactiva

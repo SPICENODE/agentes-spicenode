@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tipo": "preferencias",
+  "clientes": {
+    "opencode": {
+      "agentes": {
+        "spice-revisor": {
+          "modelo": {
+            "proveedor": "equipo-demo",
+            "id": "modelo-local:8b",
+            "opciones": {
+              "variante": "profunda"
+            }
+          }
+        }
+      }
+    }
+  }
+}

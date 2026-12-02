@@ -5,11 +5,15 @@ import hashlib
 import json
 
 if __package__:
-    from .adaptadores import LLAMADAS_ROL, RESTRICCION_PUBLICACION, markdown, modo_flujo, renderizar, segun_publicacion, yaml_texto
+    from .adaptadores import (LLAMADAS_ROL, RESTRICCION_PUBLICACION, campos_modelo_toml, campos_modelo_yaml,
+                                markdown, modo_flujo, renderizar, segun_publicacion, yaml_texto)
+    from .modelos import resolver_modelos
     from .configuracion import nombre_nativo, objeto, validar_nombre_nativo
     from .fuente_metodo import leer_json, leer_metodo, ruta_segura
 else:
-    from adaptadores import LLAMADAS_ROL, RESTRICCION_PUBLICACION, markdown, modo_flujo, renderizar, segun_publicacion, yaml_texto
+    from adaptadores import (LLAMADAS_ROL, RESTRICCION_PUBLICACION, campos_modelo_toml, campos_modelo_yaml,
+                                markdown, modo_flujo, renderizar, segun_publicacion, yaml_texto)
+    from modelos import resolver_modelos
     from configuracion import nombre_nativo, objeto, validar_nombre_nativo
     from fuente_metodo import leer_json, leer_metodo, ruta_segura
 
@@ -158,7 +162,7 @@ def delegaciones(efectiva, catalogo, textos, cliente, seleccionables, destinos_h
         TopologicalSorter(grafo).prepare()
     except CycleError as fallo:
         error("configuracion:$.agentes", "ciclo de delegación: " + " → ".join(fallo.args[1]))
-    return roles_pendientes
+    return grafo, roles_pendientes
 
 
 def componer_flujos(efectiva, activos, seleccionables, cliente, catalogo, adaptador):
@@ -198,7 +202,7 @@ def instrucciones(perfil, destinos, acciones, publicar):
     return "\n\n".join(secciones) + "\n"
 
 
-def perfil_nativo(cliente, nombre, perfil, destinos, acciones, publicar):
+def perfil_nativo(cliente, nombre, perfil, destinos, acciones, publicar, modelo):
     descripcion = perfil["descripcion"]
     capacidades = set(perfil.get("capacidades", ["lectura"]))
     cuerpo = instrucciones(perfil, destinos, acciones, publicar)
@@ -208,6 +212,7 @@ def perfil_nativo(cliente, nombre, perfil, destinos, acciones, publicar):
         contenido = (f"name = {json.dumps(nombre)}\n"
                      f"description = {json.dumps(descripcion, ensure_ascii=False)}\n"
                      f"developer_instructions = {json.dumps(cuerpo, ensure_ascii=False)}\n")
+        contenido += campos_modelo_toml(modelo)
         if "terminal" not in capacidades:
             contenido += "\n[features]\nshell_tool = false\n"
         return f"agents/{nombre}.toml", contenido
@@ -216,8 +221,13 @@ def perfil_nativo(cliente, nombre, perfil, destinos, acciones, publicar):
     if cliente == "claude":
         herramientas = [herramienta for capacidad, conjunto in HERRAMIENTAS_CLAUDE.items()
                         if capacidad in capacidades for herramienta in conjunto]
-        campos.extend((f"name: {yaml_texto(nombre)}", "model: inherit", f"tools: {', '.join(herramientas)}"))
+        campos.append(f"name: {yaml_texto(nombre)}")
+        if "model" not in modelo:
+            campos.append("model: inherit")
+        campos.extend(campos_modelo_yaml(modelo))
+        campos.append(f"tools: {', '.join(herramientas)}")
     else:
+        campos.extend(campos_modelo_yaml(modelo))
         campos.extend(("mode: all", "permissions:"))
         campos.extend(f'  - action: {accion}\n    resource: "*"\n    effect: deny'
                       for capacidad, conjunto in ACCIONES_OPENCODE.items() if capacidad not in capacidades
@@ -227,7 +237,7 @@ def perfil_nativo(cliente, nombre, perfil, destinos, acciones, publicar):
     return f"agents/{nombre}.md", markdown(campos, cuerpo)
 
 
-def planificar(raiz, configuracion, inventario=None):
+def planificar(raiz, configuracion, inventario=None, entradas_modelos=None, autorizaciones=()):
     cliente = configuracion["cliente"]
     efectiva = configuracion["configuracion"]
     agentes = efectiva["agentes"]
@@ -261,13 +271,20 @@ def planificar(raiz, configuracion, inventario=None):
     asignaciones = {rol: activos.get(clave) for rol, clave in efectiva["roles"].items()}
     flujos = componer_flujos(efectiva, activos, seleccionables, cliente, catalogo, adaptador)
     principal = next(nombre for nombre, rol in catalogo["roles"].items() if rol["funcion"] == "principal")
-    roles_pendientes = delegaciones(efectiva, catalogo, textos, cliente, seleccionables,
+    grafo, roles_pendientes = delegaciones(efectiva, catalogo, textos, cliente, seleccionables,
                                     destinos_herramienta, flujos, principal, publicar)
 
+    materializables = base_nativa | {clave for clave in propios if "referencia" not in agentes[clave]["perfil"]}
+    actores_directos = {
+        efectiva["roles"][flujo["rol"]] for flujo in flujos.values() if flujo["modo"] == "directo"
+    }
+    modelos = resolver_modelos(cliente, agentes, activos, materializables, configuracion["restricciones"],
+                               entradas_modelos or {}, autorizaciones, grafo, actores_directos)
+    campos_modelos = {nombre: informe["emitido"] for nombre, informe in modelos.items()}
     archivos = renderizar(catalogo, textos, cliente, adaptador, asignaciones=asignaciones, flujos=flujos,
                           agentes_paquete=activos.keys(), terminal=acciones["terminal"],
                           delegacion=acciones["delegacion"], publicacion=publicar,
-                          roles_pendientes=roles_pendientes)
+                          roles_pendientes=roles_pendientes, modelos=campos_modelos)
     referencias = {}
     for clave, nombre in activos.items():
         perfil = agentes[clave].get("perfil")
@@ -277,7 +294,8 @@ def planificar(raiz, configuracion, inventario=None):
             referencias[clave] = nombre
             continue
         destinos_declarados = [activos[otro] for otro in perfil.get("delega", ())]
-        destino, contenido = perfil_nativo(cliente, nombre, perfil, destinos_declarados, acciones, publicar)
+        destino, contenido = perfil_nativo(cliente, nombre, perfil, destinos_declarados, acciones, publicar,
+                                           campos_modelos[clave])
         archivos[destino] = contenido
     return {
         "version": 1,
@@ -288,6 +306,7 @@ def planificar(raiz, configuracion, inventario=None):
         "restricciones": configuracion["restricciones"],
         "asignaciones": asignaciones,
         "flujos": flujos,
+        "modelos": modelos,
         "delegaciones_pendientes": {flujo: sorted(roles) for flujo, roles in roles_pendientes.items()},
         "referencias_host": referencias,
         "verificacion_referencias": "inventario_declarado" if inventario is not None else "sin_inventario",

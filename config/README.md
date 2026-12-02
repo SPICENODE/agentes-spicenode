@@ -102,6 +102,52 @@ nativo si son distintos.
 Consulta la [decisión de arquitectura](../docs/ADR-003-perfiles-de-agentes.md)
 para los formatos de los clientes y el límite de sus controles.
 
+## Seleccionar un modelo y validar el plan
+
+El [ejemplo de selección](ejemplos/modelos-proyecto.json) fija un modelo local
+para OpenCode. El `id` es el identificador de modelo del cliente. Usa
+`modelo: null` para heredar o configura `opciones` con `esfuerzo`,
+`verbosidad` o `variante` según el formato nativo y las capacidades del modelo.
+Una opción conocida que el cliente o el modelo no admitan produce un error.
+
+El invocador puede aportar un
+[inventario de modelos](ejemplos/inventario-modelos.json) con las selecciones
+disponibles, el modelo heredado cuando se conoce y el estado de las
+credenciales. Para elegir un modelo o sus opciones se requiere dicho
+inventario. Las referencias especificadas en las preferencias deben coincidir
+con las credenciales ya configuradas para el modelo en el cliente. Un
+inventario puede declarar `disponible`, `ausente` o `no_requerida` en
+`estado_credencial`. Declara `disponible: false` si la cuenta carece de
+acceso al modelo. El resolutor no consulta a un proveedor ni lee valores de
+credenciales.
+
+```sh
+python scripts/configuracion.py plan-agentes --proyecto /ruta/al/proyecto --cliente opencode --inventario-modelos /ruta/administrada/modelos.json
+```
+
+El campo `modelos` del plan distingue `solicitado`, `emitido` y `efectivo`.
+Para informar del modelo real, suministra una
+[observación del host](ejemplos/observacion-modelos.json) con
+`--observacion-modelos /ruta/administrada/observacion.json`. La observación
+es evidencia aportada por el invocador. Si falta, el estado del modelo efectivo
+es `no_verificado`. Cuando un agente puede heredar modelos de varios
+invocadores, `modelos_heredados_declarados` enumera los candidatos conocidos.
+El plan valida las opciones con todos ellos y deja sin determinar la
+coincidencia del modelo cuando la observación no identifica el contexto.
+Carga ambos documentos desde una ubicación
+administrada fuera del proyecto y de su repositorio.
+
+Para declarar una `alternativa`, indica `proveedor`, `id`, `max_intentos: 1`
+y una o más `condiciones` de `no_disponible`, `limite` o
+`error_transitorio`. El invocador la autoriza con
+`--autorizar-alternativa 'AGENTE=PROVEEDOR/ID@CONDICIONES'`. Escribe las
+condiciones en orden alfabético y separadas por comas. La autorización se
+refiere a ese destino y único intento. El plan conserva intacto el modelo
+principal y reporta la alternativa sin ejecutarla.
+
+Consulta la [decisión de arquitectura](../docs/ADR-004-modelos-y-proveedores.md)
+para las opciones admitidas por cada cliente y el alcance de la validación.
+
 ## Restricciones suministradas por el host o el administrador
 
 El invocador de confianza puede suministrar archivos de `tipo: "politica"` con

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cliente": "opencode",
+  "heredado": {
+    "proveedor": "enlace-demo",
+    "id": "modelo-nube"
+  },
+  "modelos": [
+    {
+      "proveedor": "enlace-demo",
+      "id": "modelo-nube",
+      "disponible": true,
+      "estado_credencial": "disponible",
+      "origen": "remoto"
+    },
+    {
+      "proveedor": "equipo-demo",
+      "id": "modelo-local:8b",
+      "disponible": true,
+      "estado_credencial": "no_requerida",
+      "origen": "local",
+      "opciones": {
+        "variante": [
+          "profunda"
+        ]
+      }
+    }
+  ]
+}
