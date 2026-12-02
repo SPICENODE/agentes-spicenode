@@ -138,6 +138,7 @@ En Claude Code también puedes instalarlo como plugin:
 Consulta la [guía de configuración](config/README.md) para ajustar agentes,
 modelos, flujos, idioma y detalle. El resolutor muestra los valores efectivos
 y su procedencia y admite restricciones suministradas por el invocador.
+El plan de agentes compila perfiles y asignaciones por cliente para su revisión.
 
 ## Estructura del repositorio
 

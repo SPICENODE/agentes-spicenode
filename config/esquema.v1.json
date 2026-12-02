@@ -1,13 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Configuración SPICENODE v1",
-  "description": "Documentos JSON de preferencias o de política. El resolutor también valida la pertenencia al catálogo, el ámbito del archivo y las reglas de precedencia.",
+  "description": "Documentos JSON de preferencias, política e inventario del cliente. El resolutor también valida el catálogo, la composición de perfiles y el ámbito de los archivos.",
   "oneOf": [
     {
       "$ref": "#/$defs/documentoPreferencias"
     },
     {
       "$ref": "#/$defs/documentoPolitica"
+    },
+    {
+      "$ref": "#/$defs/inventarioHost"
     }
   ],
   "$defs": {
@@ -182,6 +185,9 @@
               },
               "modelo": {
                 "$ref": "#/$defs/modelo"
+              },
+              "perfil": {
+                "$ref": "#/$defs/perfilAgente"
               }
             },
             "additionalProperties": false
@@ -210,6 +216,23 @@
             }
           },
           "additionalProperties": false
+        },
+        "roles": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identificador"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/identificador"
+              }
+            ]
+          },
+          "$comment": "Las claves son roles estables del catálogo y los valores son agentes del cliente seleccionado."
         }
       },
       "additionalProperties": false
@@ -235,7 +258,7 @@
         "agentes_permitidos": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/identificador"
+            "$ref": "#/$defs/nombreNativo"
           },
           "uniqueItems": true
         },
@@ -255,6 +278,129 @@
         }
       },
       "additionalProperties": false
+    },
+    "nombreNativo": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*(?![\\s\\S])",
+      "$comment": "El resolutor rechaza nombres reservados de dispositivos de Windows y colisiones por mayúsculas."
+    },
+    "alcanceRelativo": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?!\\.{1,2}(?:/|$))[A-Za-z0-9._*-]+(?:/(?!\\.{1,2}(?:/|$))[A-Za-z0-9._*-]+)*(?![\\s\\S])"
+    },
+    "perfilAgente": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "referencia": {
+              "$ref": "#/$defs/nombreNativo"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "referencia"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "nombre": {
+              "$ref": "#/$defs/nombreNativo"
+            },
+            "descripcion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "allOf": [
+                {
+                  "pattern": "\\S"
+                },
+                {
+                  "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*(?![\\s\\S])"
+                }
+              ]
+            },
+            "instrucciones": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16000,
+              "allOf": [
+                {
+                  "pattern": "\\S"
+                },
+                {
+                  "pattern": "^[^\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f]*(?![\\s\\S])"
+                }
+              ]
+            },
+            "alcance": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/alcanceRelativo"
+              }
+            },
+            "capacidades": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "lectura",
+                  "edicion",
+                  "terminal",
+                  "delegacion",
+                  "web"
+                ]
+              },
+              "minItems": 1
+            },
+            "delega": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/identificador"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "descripcion",
+            "instrucciones"
+          ]
+        }
+      ]
+    },
+    "inventarioHost": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "cliente": {
+          "enum": [
+            "opencode",
+            "claude",
+            "codex"
+          ]
+        },
+        "agentes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nombreNativo"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cliente",
+        "agentes"
+      ]
     }
   }
 }

@@ -15,7 +15,11 @@ Eres el **implementador** del método SPICENODE.
 - Respeta la estructura de `docs/ARCHITECTURE.md`. Reutiliza lo que ya existe antes
   de crear algo nuevo.
 - No edites artefactos generados, dependencias instaladas ni lockfiles a mano.
-- No hagas push: la publicación es cosa de `spice-git` con autorización humana.
+{{#publicacion}}
+- No hagas push: la publicación es cosa de {{nombre-rol:spice-git}} con autorización humana.
+{{:publicacion}}
+- Deja la publicación pendiente por la política obligatoria.
+{{/publicacion}}
 
 ## Al terminar
 

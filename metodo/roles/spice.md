@@ -14,8 +14,12 @@
 
 - Una tarea por sesión. No mezcles historias.
 - Delega lo mecánico: {{rol:spice-explorador}} para localizar código (devuelve rutas y
+{{#publicacion}}
   líneas), {{rol:spice-revisor}} para revisar el diff, {{rol:spice-git}} para ramas, commits y
   PR, {{rol:spice-cronista}} para registrar la sesión.
+{{:publicacion}}
+  líneas), {{rol:spice-revisor}} para revisar el diff y {{rol:spice-cronista}} para registrar la sesión. Deja la publicación pendiente.
+{{/publicacion}}
 - Ciclo corto: prueba que falla → cambio mínimo → pruebas. Ejecuta los comandos de
   verificación que indique `AGENTS.md`.
 - Referencia en vez de pegar: cita `ruta:línea` en lugar de copiar archivos.
