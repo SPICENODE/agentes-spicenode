@@ -18,10 +18,15 @@ CLIENTES = ("opencode", "claude", "codex")
 ACCIONES = ("terminal", "delegacion", "publicacion")
 DETALLES = ("lite", "normal", "ultra", "off")
 IDENTIFICADOR = r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*"
+NOMBRE_NATIVO = r"[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*"
+ALCANCE = r"[A-Za-z0-9._*-]+(?:/[A-Za-z0-9._*-]+)*"
+CAPACIDADES_AGENTE = ("lectura", "edicion", "terminal", "delegacion", "web")
+RESERVADOS_WINDOWS = {"con", "prn", "aux", "nul",
+                      *(f"{prefijo}{numero}" for prefijo in ("com", "lpt") for numero in range(1, 10))}
 MODELO = r"[A-Za-z0-9][A-Za-z0-9._:/-]*"
 IDIOMA = r"[a-z]{2,3}(?:-[A-Z]{2})?"
 REFERENCIAS = {"env": r"[A-Z_][A-Z0-9_]*", "keychain": r"[A-Za-z0-9][A-Za-z0-9._-]*"}
-CAMPOS_PREFERENCIAS = {"idioma", "detalle", "agentes", "flujos", "politicas"}
+CAMPOS_PREFERENCIAS = {"idioma", "detalle", "agentes", "roles", "flujos", "politicas"}
 CAMPOS_POLITICA = {"acciones", "agentes_permitidos", "flujos_permitidos", "proveedores_permitidos"}
 
 
@@ -40,7 +45,8 @@ class ParesJSON(list):
 def campos_publicos(catalogo):
     campos = (CAMPOS_PREFERENCIAS | CAMPOS_POLITICA | set(CLIENTES) | set(ACCIONES)
               | {"version", "tipo", "comun", "clientes", "activo", "modelo", "proveedor", "id",
-                 "credencial", "nombre", "roles", "comandos", "skills"})
+                 "credencial", "nombre", "roles", "comandos", "skills", "perfil", "instrucciones",
+                 "descripcion", "alcance", "capacidades", "delega", "referencia", "cliente"})
     if catalogo is not None:
         campos.update(catalogo.agentes)
         campos.update(catalogo.flujos)
@@ -70,8 +76,8 @@ def validar_archivo(datos, fuente):
     if datos.st_nlink != 1:
         if fuente == "usuario":
             error(raiz, "se requiere un archivo privado sin enlaces duros")
-        if fuente in ("politica-host", "politica-admin"):
-            error(raiz, "se requiere un archivo de política sin enlaces duros")
+        if fuente in ("politica-host", "politica-admin", "inventario-host"):
+            error(raiz, "se requiere un archivo externo sin enlaces duros")
 
 
 def abrir_configuracion(archivo, fuente, *, opcional=False):
@@ -153,18 +159,19 @@ def texto_formato(valor, ruta, formato, *, maximo=128):
         error(ruta, "identificador con formato inválido")
 
 
-def lista_limitada(valor, ruta, conocidos=None):
+def lista_limitada(valor, ruta, conocidos=None, *, formato=IDENTIFICADOR, normalizar=str):
     if not isinstance(valor, list):
         error(ruta, "se esperaba una lista de identificadores")
     vistos = set()
     for indice, nombre in enumerate(valor):
         campo = f"{ruta}[{indice}]"
-        texto_formato(nombre, campo, IDENTIFICADOR)
+        texto_formato(nombre, campo, formato)
         if conocidos is not None and nombre not in conocidos:
             error(campo, "identificador ausente del catálogo")
-        if nombre in vistos:
+        identidad = normalizar(nombre)
+        if identidad in vistos:
             error(campo, "identificador duplicado")
-        vistos.add(nombre)
+        vistos.add(identidad)
 
 
 def validar_modelo(valor, ruta):
@@ -183,6 +190,50 @@ def validar_modelo(valor, ruta):
         texto_formato(referencia["nombre"], f"{ruta}.credencial.nombre", REFERENCIAS[tipo])
 
 
+def validar_nombre_nativo(valor, ruta):
+    texto_formato(valor, ruta, NOMBRE_NATIVO)
+    if valor.casefold() in RESERVADOS_WINDOWS:
+        error(ruta, "nombre de archivo reservado")
+
+
+def validar_perfil_agente(perfil, ruta):
+    if isinstance(perfil, dict) and "referencia" in perfil:
+        objeto(perfil, ruta, permitidas=("referencia",))
+        validar_nombre_nativo(perfil["referencia"], f"{ruta}.referencia")
+        return
+    objeto(perfil, ruta, permitidas=("nombre", "descripcion", "instrucciones", "alcance", "capacidades", "delega"),
+           requeridas=("descripcion", "instrucciones"))
+    if "nombre" in perfil:
+        validar_nombre_nativo(perfil["nombre"], f"{ruta}.nombre")
+    for campo, maximo in (("descripcion", 240), ("instrucciones", 16000)):
+        valor = perfil[campo]
+        controles = "\n\t" if campo == "instrucciones" else ""
+        if (not isinstance(valor, str) or not valor.strip() or len(valor) > maximo
+                or any((ord(letra) < 32 and letra not in controles) or caracter_no_admitido(letra) for letra in valor)):
+            error(f"{ruta}.{campo}", "texto vacío, demasiado largo o con caracteres de control")
+    if "alcance" in perfil:
+        lista_limitada(perfil["alcance"], f"{ruta}.alcance", formato=ALCANCE)
+        for indice, patron in enumerate(perfil["alcance"]):
+            if any(parte in (".", "..") for parte in patron.split("/")):
+                error(f"{ruta}.alcance[{indice}]", "se requiere un patrón relativo al proyecto")
+    if "capacidades" in perfil:
+        lista_limitada(perfil["capacidades"], f"{ruta}.capacidades", CAPACIDADES_AGENTE)
+        if not perfil["capacidades"]:
+            error(f"{ruta}.capacidades", "se requiere al menos una capacidad")
+    if "delega" in perfil:
+        lista_limitada(perfil["delega"], f"{ruta}.delega")
+
+
+def caracter_no_admitido(letra):
+    entero = ord(letra)
+    return 127 <= entero < 160 or 0xD800 <= entero <= 0xDFFF
+
+
+def nombre_nativo(nombre, agente):
+    perfil = agente.get("perfil", {})
+    return perfil.get("referencia", perfil.get("nombre", nombre))
+
+
 @dataclass(frozen=True)
 class Catalogo:
     agentes: tuple[str, ...]
@@ -196,14 +247,26 @@ def validar_preferencias(bloque, ruta, catalogo):
     if "detalle" in bloque and bloque["detalle"] not in DETALLES:
         error(f"{ruta}.detalle", "nivel de detalle no admitido")
     agentes = bloque.get("agentes", {})
-    objeto(agentes, f"{ruta}.agentes", permitidas=catalogo.agentes)
-    for nombre, ajustes in agentes.items():
-        campo = f"{ruta}.agentes.{nombre}"
-        objeto(ajustes, campo, permitidas=("activo", "modelo"))
+    if not isinstance(agentes, dict):
+        error(f"{ruta}.agentes", "se esperaba un objeto")
+    for indice, (nombre, ajustes) in enumerate(agentes.items()):
+        campo = f"{ruta}.agentes.{nombre}" if nombre in catalogo.agentes else f"{ruta}.agentes.<clave-desconocida>[{indice}]"
+        texto_formato(nombre, campo, IDENTIFICADOR)
+        validar_nombre_nativo(nombre, campo)
+        objeto(ajustes, campo, permitidas=("activo", "modelo", "perfil"))
+        if "perfil" in ajustes:
+            if nombre in catalogo.agentes:
+                error(f"{campo}.perfil", "usa una identidad distinta para definir un perfil propio")
+            validar_perfil_agente(ajustes["perfil"], f"{campo}.perfil")
         if "activo" in ajustes:
             booleano(ajustes["activo"], f"{campo}.activo")
         if "modelo" in ajustes:
             validar_modelo(ajustes["modelo"], f"{campo}.modelo")
+    roles = bloque.get("roles", {})
+    objeto(roles, f"{ruta}.roles", permitidas=catalogo.agentes)
+    for rol, agente in roles.items():
+        if agente is not None:
+            texto_formato(agente, f"{ruta}.roles.{rol}", IDENTIFICADOR)
     flujos = bloque.get("flujos", {})
     objeto(flujos, f"{ruta}.flujos", permitidas=catalogo.flujos)
     for nombre, activo in flujos.items():
@@ -220,8 +283,10 @@ def validar_politica(bloque, ruta, catalogo):
     objeto(acciones, f"{ruta}.acciones", permitidas=ACCIONES)
     for accion, permiso in acciones.items():
         booleano(permiso, f"{ruta}.acciones.{accion}")
-    for campo, conocidos in (("agentes_permitidos", catalogo.agentes),
-                             ("flujos_permitidos", catalogo.flujos), ("proveedores_permitidos", None)):
+    if "agentes_permitidos" in bloque:
+        lista_limitada(bloque["agentes_permitidos"], f"{ruta}.agentes_permitidos",
+                       formato=NOMBRE_NATIVO, normalizar=str.casefold)
+    for campo, conocidos in (("flujos_permitidos", catalogo.flujos), ("proveedores_permitidos", None)):
         if campo in bloque:
             lista_limitada(bloque[campo], f"{ruta}.{campo}", conocidos)
 
@@ -251,9 +316,15 @@ def bloques(documento, cliente, fuente):
 
 def aplicar_preferencias(efectiva, procedencia, origen, bloque):
     cambios = [(nombre, (), bloque[nombre]) for nombre in ("idioma", "detalle") if nombre in bloque]
-    for grupo in ("flujos", "politicas"):
+    for grupo in ("flujos", "politicas", "roles"):
         cambios.extend((grupo, (nombre,), valor) for nombre, valor in bloque.get(grupo, {}).items())
     for nombre, agente in bloque.get("agentes", {}).items():
+        if nombre not in efectiva["agentes"]:
+            efectiva["agentes"][nombre] = {"activo": True, "modelo": None}
+            for campo in efectiva["agentes"][nombre]:
+                procedencia[f"agentes.{nombre}.{campo}"] = {
+                    "preferencia": f"paquete:contrato.agentes.{campo}", "restricciones": [],
+                }
         cambios.extend(("agentes", (nombre, campo), valor) for campo, valor in agente.items())
 
     for campo, niveles, valor in cambios:
@@ -286,12 +357,15 @@ def restringir(efectiva, procedencia, politicas):
                 acciones[nombre] = False
                 efectiva["politicas"][nombre] = False
                 procedencia[f"politicas.{nombre}"]["restricciones"].append(f"{origen}.acciones.{nombre}")
+        agentes_permitidos = politica.get("agentes_permitidos")
+        permitidos_por_identidad = (None if agentes_permitidos is None else set(map(str.casefold, agentes_permitidos)))
         for campo, acumulado in listas.items():
             if campo in politica:
-                permitidos = set(politica[campo])
+                permitidos = permitidos_por_identidad if campo == "agentes_permitidos" else set(politica[campo])
                 listas[campo] = permitidos if acumulado is None else acumulado & permitidos
         for nombre, agente in efectiva["agentes"].items():
-            if "agentes_permitidos" in politica and nombre not in politica["agentes_permitidos"]:
+            identidades = {nombre.casefold(), nombre_nativo(nombre, agente).casefold()}
+            if permitidos_por_identidad is not None and not identidades.issubset(permitidos_por_identidad):
                 agente["activo"] = False
                 procedencia[f"agentes.{nombre}.activo"]["restricciones"].append(f"{origen}.agentes_permitidos")
             modelo = agente["modelo"]
@@ -313,6 +387,7 @@ def resolver(cliente, catalogo, preferencias, politicas):
     efectiva = {
         "agentes": {nombre: {"activo": True, "modelo": None} for nombre in catalogo.agentes},
         "flujos": dict.fromkeys(catalogo.flujos, True),
+        "roles": {nombre: nombre for nombre in catalogo.agentes},
         "politicas": {},
     }
     rutas_base = (ruta.removeprefix("$.") for ruta in hojas(efectiva, "$"))
@@ -328,6 +403,13 @@ def resolver(cliente, catalogo, preferencias, politicas):
                     error(f"paquete:$.comun.{nombre}", "faltan valores por defecto")
             if efectiva["politicas"].keys() != set(ACCIONES):
                 error("paquete:$.comun.politicas", "faltan valores por defecto")
+
+    for nombre, agente in efectiva["agentes"].items():
+        if nombre not in catalogo.agentes and "perfil" not in agente:
+            error("configuracion:$.agentes", "agente personalizado sin perfil para este cliente")
+    for rol, agente in efectiva["roles"].items():
+        if agente is not None and agente not in efectiva["agentes"]:
+            error(procedencia[f"roles.{rol}"]["preferencia"], "agente asignado inexistente en este cliente")
 
     limites = []
     for fuente, documento in politicas:
@@ -370,30 +452,36 @@ def ruta_privada(proyecto, almacen):
         error("usuario:$", "no se pudo resolver el almacén privado")
 
 
-def politica_externa(archivo, proyecto, fuente, *, catalogo=None):
+def documento_externo(archivo, proyecto, fuente, *, catalogo=None):
     try:
         origen = archivo.parent.resolve() / archivo.name
         if origen.is_relative_to(proyecto) or any(
             origen.is_relative_to(repo) for repo in repositorios_ancestros(proyecto)
         ):
-            error(f"{fuente}:$", "la política debe proceder de fuera del proyecto")
+            error(f"{fuente}:$", "el archivo debe proceder de fuera del proyecto")
     except (OSError, RuntimeError):
-        error(f"{fuente}:$", "no se pudo resolver el archivo de política")
+        error(f"{fuente}:$", "no se pudo resolver el archivo externo")
     return leer_json(origen, fuente, catalogo=catalogo)
+
+
+def politica_externa(archivo, proyecto, fuente, *, catalogo=None):
+    return documento_externo(archivo, proyecto, fuente, catalogo=catalogo)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     opciones = parser.add_subparsers(dest="operacion", required=True)
-    for nombre in ("resolver", "ruta-privada"):
+    for nombre in ("resolver", "ruta-privada", "plan-agentes"):
         subparser = opciones.add_parser(nombre)
         subparser.add_argument("--proyecto", type=Path, default=Path.cwd())
         subparser.add_argument("--directorio-privado", type=Path, help="almacén privado; por omisión se usa el del usuario")
-        if nombre == "resolver":
+        if nombre != "ruta-privada":
             subparser.add_argument("--cliente", required=True, choices=CLIENTES)
             subparser.add_argument("--ejecucion", type=Path, help="documento de preferencias para esta ejecución")
             subparser.add_argument("--politica-host", type=Path, help="política suministrada por el host invocador")
             subparser.add_argument("--politica-admin", type=Path, help="política suministrada por el administrador")
+        if nombre == "plan-agentes":
+            subparser.add_argument("--inventario-host", type=Path, help="inventario declarativo del invocador")
     args = parser.parse_args(argv)
     try:
         proyecto = raiz_proyecto(args.proyecto)
@@ -420,10 +508,25 @@ def main(argv=None):
                      for fuente, archivo in (("politica-host", args.politica_host), ("politica-admin", args.politica_admin))
                      if archivo is not None]
         salida = resolver(args.cliente, catalogo, preferencias, politicas)
+        if args.operacion == "plan-agentes":
+            sys.dont_write_bytecode = True
+            if __package__:
+                from .perfiles_agentes import planificar
+            else:
+                from perfiles_agentes import planificar
+            inventario = None
+            if args.inventario_host is not None:
+                inventario = documento_externo(args.inventario_host, proyecto, "inventario-host", catalogo=catalogo)
+                if inventario is None:
+                    error("inventario-host:$", "se esperaba un objeto")
+            try:
+                salida = planificar(PAQUETE, salida, inventario)
+            except ValueError as fallo:
+                error("plan", str(fallo))
     except ErrorConfiguracion as fallo:
         print(f"Error: {fallo}", file=sys.stderr)
         return 2
-    print(json.dumps(salida, ensure_ascii=False, indent=2, sort_keys=True))
+    print(json.dumps(salida, indent=2, sort_keys=True))
     return 0
 
 

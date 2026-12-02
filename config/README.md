@@ -35,7 +35,8 @@ cliente, que deberá respetar las restricciones vigentes.
 | --- | --- |
 | `idioma` | Código de 2–3 letras minúsculas, con región opcional en mayúsculas, como `es-ES`. |
 | `detalle` | `lite`, `normal`, `ultra` u `off`. |
-| `agentes` | ID del catálogo y ajustes `activo` y `modelo`. |
+| `agentes` | ID del agente y ajustes `activo`, `modelo` y `perfil`. |
+| `roles` | ID del rol y agente asignado, o `null` para anular la asignación. |
 | `flujos` | ID de comando del catálogo y booleano de activación. |
 | `politicas` | Preferencias booleanas de uso de terminal, delegación y publicación. La publicación sigue sujeta al flujo de autorizaciones. |
 
@@ -45,6 +46,61 @@ Para `keychain`, usa el identificador de una entrada del llavero. Guarda
 credenciales y material sensible en el entorno o en el gestor de secretos.
 El informe de configuración solo contiene referencias y el resolutor no
 lee el entorno para recuperar sus valores ni accede al llavero.
+
+## Personalizar agentes y flujos
+
+El ID de un rol como `spice-revisor` identifica la responsabilidad. En `roles`
+puedes asignarlo a otro ID de agente o anular la asignación con `null`. Define
+un perfil propio en `agentes.<id>.perfil` y usa `nombre` para renombrarlo en el
+cliente sin cambiar sus asignaciones. Los perfiles de paquete admiten los
+ajustes `activo` y `modelo`. Para cambiar sus instrucciones, define un perfil
+propio y asígnalo a los roles que necesites.
+
+El [ejemplo de perfil de proyecto](ejemplos/agentes-proyecto.json) muestra
+instrucciones, un alcance relativo y la capacidad de lectura. Las capacidades
+admitidas son `lectura`, `edicion`, `terminal` y `delegacion`. OpenCode admite
+también `web`. Si omites la lista, el perfil solicita lectura. Declara las
+identidades de destino en `delega` al solicitar delegación. Los patrones
+`alcance` y el grafo de delegación orientan las instrucciones; el cliente
+aplica los permisos reales. Un perfil privado puede ajustar el nombre o
+contenido del agente sustituyendo su definición completa con la precedencia
+habitual. Los flujos de un agente propio conservan los destinos declarados
+en `delega` y dejan pendientes los pasos que requieren otro agente. Esos
+roles aparecen en `delegaciones_pendientes`.
+
+Compila y revisa el plan para tu cliente desde la raíz del paquete.
+
+```sh
+python scripts/configuracion.py plan-agentes --proyecto /ruta/al/proyecto --cliente codex
+```
+
+El resultado enumera las asignaciones, los flujos activos y las rutas
+relativas que contendrían los archivos del cliente, junto con su contenido
+y SHA-256. Puedes conservar el JSON en una ruta privada o usar su contenido
+para preparar un entorno de prueba separado. Protege el plan si usa perfiles
+privados, porque incluye su contenido. `plan-agentes` rechaza nombres en
+conflicto, ciclos, capacidades no admitidas y flujos que requieren un agente
+desactivado. Para usar un conjunto reducido, reasigna esos roles o desactiva
+los flujos correspondientes. El plan indica el modo de cada flujo, omite instrucciones
+generales del principal cuando su rol ya no usa el perfil de paquete y
+deja pendientes los flujos que no entrega. Si la política obligatoria
+prohíbe publicar, el plan excluye `sp-pr` y comunica la restricción en las
+instrucciones que genera.
+
+Para reutilizar un agente que tu cliente ya conoce, usa
+[una referencia por nombre](ejemplos/agentes-referencia.json) y proporciona
+un [inventario del cliente](ejemplos/inventario-host.json) con
+`--inventario-host /ruta/administrada/inventario.json`. El inventario debe
+estar fuera del proyecto y de su repositorio. La verificación contrasta ese
+inventario declarativo y rechaza cualquier agente de salida cuyo nombre
+ya figure en él. El plan deja la referencia por nombre y evita copiar
+o sobrescribir el perfil original. Introduce los nombres canónicos exactos
+de los agentes disponibles para delegación. Cuando exista una lista de
+agentes permitidos, debe incluir tanto el ID de configuración como el nombre
+nativo si son distintos.
+
+Consulta la [decisión de arquitectura](../docs/ADR-003-perfiles-de-agentes.md)
+para los formatos de los clientes y el límite de sus controles.
 
 ## Restricciones suministradas por el host o el administrador
 

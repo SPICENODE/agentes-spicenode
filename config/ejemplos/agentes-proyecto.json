@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tipo": "preferencias",
+  "comun": {
+    "agentes": {
+      "analista-demo": {
+        "perfil": {
+          "nombre": "analista-revision-demo",
+          "descripcion": "Analiza resultados de ejemplo",
+          "instrucciones": "Revisa las entradas de ejemplo y explica qué se comprobó.",
+          "alcance": [
+            "docs/**"
+          ],
+          "capacidades": [
+            "lectura"
+          ]
+        }
+      }
+    },
+    "roles": {
+      "spice-revisor": "analista-demo"
+    }
+  }
+}

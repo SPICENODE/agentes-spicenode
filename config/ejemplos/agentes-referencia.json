@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "tipo": "preferencias",
+  "clientes": {
+    "codex": {
+      "agentes": {
+        "revisor-local-demo": {
+          "perfil": {
+            "referencia": "revisor-existente-demo"
+          }
+        }
+      },
+      "roles": {
+        "spice-revisor": "revisor-local-demo"
+      }
+    }
+  }
+}

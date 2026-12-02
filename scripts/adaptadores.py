@@ -18,10 +18,10 @@ CONSULTAS = {
     "ultimos-tres": "git log --oneline -3",
 }
 DELEGACION = {
-    "spice-explorador": "Delega la búsqueda en el subagente `spice-explorador` y devuelve su resultado tal cual.",
-    "spice-revisor": "Delega la revisión en el subagente `spice-revisor` y devuelve su informe tal cual.",
-    "spice-git": "Delega la operación en el subagente `spice-git`. Antes de cualquier push o PR, pide mi autorización.",
-    "spice-cronista": "Delega el registro en el subagente `spice-cronista`.",
+    "spice-explorador": "Delega la búsqueda en el subagente `{agente}` y devuelve su resultado tal cual.",
+    "spice-revisor": "Delega la revisión en el subagente `{agente}` y devuelve su informe tal cual.",
+    "spice-git": "Delega la operación en el subagente `{agente}`. Antes de cualquier push o PR, pide mi autorización.",
+    "spice-cronista": "Delega el registro en el subagente `{agente}`.",
 }
 CLAUDE_IMPORT = (
     "# Instrucciones del proyecto\n\n@AGENTS.md\n\n"
@@ -149,7 +149,32 @@ def markdown(campos, cuerpo):
     return "---\n" + "\n".join(campos) + "\n---\n\n" + cuerpo
 
 
-def renderizar(catalogo, textos, cliente, perfil):
+RESTRICCION_PUBLICACION = (
+    "La política obligatoria prohíbe publicar. Detén cualquier push o apertura de PR "
+    "aunque el usuario lo autorice, y deja la publicación pendiente."
+)
+BLOQUE_PUBLICACION = re.compile(
+    r"\{\{#publicacion\}\}\n(.*?)(?:\{\{:publicacion\}\}\n(.*?))?\{\{/publicacion\}\}\n", re.S
+)
+LLAMADAS_ROL = re.compile(r"\{\{rol:([a-z0-9-]+)\}\}")
+
+
+def segun_publicacion(texto, publicar):
+    return BLOQUE_PUBLICACION.sub(lambda bloque: bloque[1] if publicar else (bloque[2] or ""), texto)
+
+
+def modo_flujo(cliente, catalogo, perfil, comando, agente):
+    rol = catalogo["comandos"][comando]["rol"]
+    requiere_subagente = catalogo["roles"][rol]["funcion"] == "delegado"
+    if cliente == "opencode":
+        subagente = perfil["comandos"].get(comando, {}).get("subagent", requiere_subagente)
+        return "delegado" if subagente else "directo"
+    return "delegado" if requiere_subagente or agente != rol else "en_linea"
+
+
+def renderizar(catalogo, textos, cliente, perfil, *, asignaciones=None, flujos=None,
+               agentes_paquete=None, terminal=True, delegacion=True, publicacion=True,
+               roles_pendientes=None):
     validar_perfil(cliente, perfil, catalogo)
     salida = {}
     rutas_ocupadas = set()
@@ -181,7 +206,12 @@ def renderizar(catalogo, textos, cliente, perfil):
     if cliente == "claude":
         tabla_instrucciones += "\n| `CLAUDE.plantilla.md` | `CLAUDE.md` (importa `AGENTS.md`) |"
 
+    def destino_rol(rol):
+        return rol if asignaciones is None else asignaciones[rol]
+
     def consulta(clave):
+        if not terminal:
+            return "Consulta omitida en el plan. El terminal está desactivado."
         if clave == "inicio":
             if cliente == "opencode":
                 return "Estado actual del directorio:\n!`git status --short --branch`\n\nArchivos de primer nivel:\n!`git ls-files`"
@@ -195,15 +225,28 @@ def renderizar(catalogo, textos, cliente, perfil):
         return f"!`{operacion}`"
 
     def render(texto, origen, comando=None, *, escalar=False):
+        texto = segun_publicacion(texto, publicacion)
+
         def resolver(coincidencia):
             token = coincidencia[1]
             tipo, _, clave = token.partition(":")
             if escalar and tipo not in ("comando", "cliente"):
                 raise ValueError(f"{origen}: marcador no permitido en un escalar: {token}")
             if tipo == "comando" and clave in comandos:
+                if flujos is not None and clave not in flujos:
+                    return f"el flujo {clave} está desactivado (deja ese paso pendiente)"
                 return prefijo + clave
-            if tipo == "rol" and clave in roles and roles[clave]["funcion"] == "delegado":
-                return f"`@{clave}`" if cliente == "opencode" else f"el subagente `{clave}`"
+            if tipo in ("rol", "nombre-rol") and clave in roles and roles[clave]["funcion"] == "delegado":
+                destino = destino_rol(clave)
+                if destino is None:
+                    return "el rol sin agente activo (deja este paso pendiente)"
+                if tipo == "nombre-rol":
+                    return f"`{destino}`"
+                if not delegacion:
+                    return "el rol sin delegación disponible (deja este paso pendiente)"
+                if roles_pendientes and clave in roles_pendientes.get(comando, ()):
+                    return "el rol sin autorización de delegación en este flujo (deja el paso pendiente)"
+                return f"`@{destino}`" if cliente == "opencode" else f"el subagente `{destino}`"
             if tipo == "consulta" and comando and clave in CONSULTAS.keys() | {"inicio"}:
                 return consulta(clave)
             if token == "argumentos" and comando:
@@ -232,6 +275,11 @@ def renderizar(catalogo, textos, cliente, perfil):
     def cuerpo(origen, comando=None):
         return render(textos[origen], origen, comando)
 
+    def instrucciones(contenido):
+        if publicacion:
+            return contenido
+        return RESTRICCION_PUBLICACION + "\n\n" + contenido
+
     def metadato(familia, nombre, definicion, campo):
         return render(definicion[campo], f"catalogo.json:{familia}/{nombre}/{campo}", escalar=True)
 
@@ -248,10 +296,12 @@ def renderizar(catalogo, textos, cliente, perfil):
         ruta = f"skills/{nombre}/SKILL.md"
         titulo = perfil["nombres_skills"][nombre] if cliente == "opencode" else nombre
         campos = [f"name: {yaml_texto(titulo)}", f"description: {yaml_texto(metadato('skills', nombre, skill, 'descripcion'))}"]
-        agregar(ruta, markdown(campos, cuerpo(ruta)))
+        agregar(ruta, markdown(campos, instrucciones(cuerpo(ruta))))
 
     for nombre, rol in roles.items():
-        cuerpo_rol = cuerpo(f"roles/{nombre}.md")
+        if agentes_paquete is not None and nombre not in agentes_paquete:
+            continue
+        cuerpo_rol = instrucciones(cuerpo(f"roles/{nombre}.md"))
         descripcion = metadato("roles", nombre, rol, "descripcion")
         if cliente == "opencode":
             ajustes = perfil["roles"][nombre]
@@ -259,9 +309,13 @@ def renderizar(catalogo, textos, cliente, perfil):
                       f"color: {json.dumps(ajustes['color'])}"]
             if "steps" in ajustes:
                 campos.append(f"steps: {ajustes['steps']}")
-            if ajustes.get("permissions"):
+            excluidas = {accion for accion, disponible in (("shell", terminal), ("subagent", delegacion))
+                         if not disponible}
+            permisos = [regla for regla in ajustes.get("permissions", ()) if regla[0] not in excluidas]
+            permisos.extend((accion, "*", "deny") for accion in sorted(excluidas))
+            if permisos:
                 campos.append("permissions:")
-                for accion, recurso, efecto in ajustes["permissions"]:
+                for accion, recurso, efecto in permisos:
                     campos.extend((f"  - action: {accion}",
                                    f"    resource: {json.dumps(recurso, ensure_ascii=False)}",
                                    f"    effect: {efecto}"))
@@ -271,51 +325,73 @@ def renderizar(catalogo, textos, cliente, perfil):
             campos = [f"name: {nombre}", f"description: {yaml_texto(descripcion)}"]
             if "tools" in ajustes:
                 campos.append(f"tools: {ajustes['tools']}")
+            excluidas = [herramienta for herramienta, disponible in (("Bash", terminal), ("Agent", delegacion))
+                         if not disponible]
+            if excluidas:
+                campos.append(f"disallowedTools: {', '.join(excluidas)}")
             campos.extend(("model: inherit", f"color: {ajustes['color']}"))
             agregar(f"agents/{nombre}.md", markdown(campos, cuerpo_rol))
         elif rol["funcion"] == "delegado":
-            instrucciones = cuerpo_rol.rstrip()
+            instrucciones_agente = cuerpo_rol.rstrip()
             contenido = (f"name = {json.dumps(nombre)}\n"
                          f"description = {json.dumps(descripcion, ensure_ascii=False)}\n"
-                         f"developer_instructions = '''\n{instrucciones}\n'''\n")
+                         f"developer_instructions = '''\n{instrucciones_agente}\n'''\n")
             datos = tomllib.loads(contenido)
-            if datos != {"name": nombre, "description": descripcion, "developer_instructions": instrucciones + "\n"}:
+            if datos != {"name": nombre, "description": descripcion,
+                         "developer_instructions": instrucciones_agente + "\n"}:
                 raise ValueError(f"{cliente}/{nombre}: instrucciones TOML inválidas")
+            if not terminal:
+                contenido += "\n[features]\nshell_tool = false\n"
             agregar(f"agents/{nombre}.toml", contenido)
 
     for nombre, comando in comandos.items():
+        if flujos is not None and nombre not in flujos:
+            continue
         rol = comando["rol"]
+        agente = destino_rol(rol)
+        delegado = modo_flujo(cliente, catalogo, perfil, nombre, agente) == "delegado"
         contenido = cuerpo(f"comandos/{nombre}.md", nombre)
+        if roles_pendientes and roles_pendientes.get(nombre):
+            contenido = ("Las delegaciones quedan pendientes donde el flujo indica que el agente "
+                         "ejecutor carece de autorización. Omite esos pasos.\n\n" + contenido)
         descripcion = metadato("comandos", nombre, comando, "descripcion")
         uso = metadato("comandos", nombre, comando, "uso")
         if cliente == "opencode":
-            campos = [f"description: {yaml_texto(descripcion)}", f"agent: {rol}"]
-            if "subagent" in perfil["comandos"].get(nombre, {}):
+            campos = [f"description: {yaml_texto(descripcion)}", f"agent: {yaml_texto(agente)}"]
+            if agente != rol:
+                campos.append(f"subagent: {str(delegado).lower()}")
+            elif "subagent" in perfil["comandos"].get(nombre, {}):
                 campos.append(f"subagent: {str(perfil['comandos'][nombre]['subagent']).lower()}")
         else:
-            if rol == entrevista:
+            if rol == entrevista and not delegado:
                 contenido = cuerpo(f"roles/{entrevista}.md") + "\n---\n\n" + contenido
             elif rol in DELEGACION:
-                contenido = contenido.rstrip() + "\n\n" + DELEGACION[rol] + "\n"
-            elif rol != principal:
-                contenido = contenido.rstrip() + f"\n\nDelega la tarea en el subagente `{rol}`.\n"
-            if rol not in (entrevista, principal):
+                contenido = contenido.rstrip() + "\n\n" + DELEGACION[rol].format(agente=agente) + "\n"
+            elif delegado:
+                contenido = contenido.rstrip() + f"\n\nDelega la tarea en el subagente `{agente}`.\n"
+            if delegado:
+                if agente != rol:
+                    contenido = (f"Entrega este procedimiento al subagente `{agente}` para que "
+                                 "lo ejecute y comunica su resultado.\n\n" + contenido)
                 contenido += ("\nSi el subagente no está disponible, informa de la limitación "
                               "y deja la comprobación delegada pendiente.\n")
             if cliente == "claude":
                 campos = [f"description: {yaml_texto(descripcion)}",
                           f"argument-hint: {json.dumps(uso, ensure_ascii=False)}"]
                 herramientas = perfil["comandos"].get(nombre, {}).get("allowed-tools")
-                if herramientas:
+                if herramientas and terminal:
                     campos.append(f"allowed-tools: {herramientas}")
             else:
                 descripcion += f" Solo cuando el usuario escriba ${nombre}. Uso: ${nombre} {uso}"
                 campos = [f"name: {nombre}", f"description: {yaml_texto(descripcion)}"]
                 agregar(f"skills/{nombre}/agents/openai.yaml", "policy:\n  allow_implicit_invocation: false\n")
         ruta = f"skills/{nombre}/SKILL.md" if cliente == "codex" else f"commands/{nombre}.md"
-        agregar(ruta, markdown(campos, contenido))
+        agregar(ruta, markdown(campos, instrucciones(contenido)))
 
-    contenido = cuerpo(f"roles/{principal}.md")
+    if destino_rol(principal) != principal or (agentes_paquete is not None and principal not in agentes_paquete):
+        return salida
+
+    contenido = instrucciones(cuerpo(f"roles/{principal}.md"))
     if cliente == "claude":
         descripcion = "Método SPICENODE: contexto por capas, subagentes, presupuesto vigilado y respuestas breves."
         agregar("output-styles/spicenode.md", markdown(
