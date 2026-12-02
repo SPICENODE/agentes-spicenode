@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Configuración SPICENODE v1",
-  "description": "Documentos JSON de preferencias, política e inventario del cliente. El resolutor también valida el catálogo, la composición de perfiles y el ámbito de los archivos.",
+  "description": "Documentos JSON de preferencias, política, inventarios y observación. El resolutor valida además el catálogo, la composición y el origen de los archivos.",
   "oneOf": [
     {
       "$ref": "#/$defs/documentoPreferencias"
@@ -11,6 +11,12 @@
     },
     {
       "$ref": "#/$defs/inventarioHost"
+    },
+    {
+      "$ref": "#/$defs/inventarioModelos"
+    },
+    {
+      "$ref": "#/$defs/observacionModelos"
     }
   ],
   "$defs": {
@@ -141,9 +147,13 @@
               "$ref": "#/$defs/identificador"
             },
             "id": {
-              "type": "string",
-              "maxLength": 128,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*(?![\\s\\S])"
+              "$ref": "#/$defs/idModelo"
+            },
+            "opciones": {
+              "$ref": "#/$defs/solicitudOpcionesModelo"
+            },
+            "alternativa": {
+              "$ref": "#/$defs/alternativaModelo"
             },
             "credencial": {
               "$ref": "#/$defs/credencial"
@@ -154,6 +164,19 @@
             "proveedor",
             "id"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "opciones": {
+              "$ref": "#/$defs/solicitudOpcionesModelo"
+            },
+            "alternativa": {
+              "$ref": "#/$defs/alternativaModelo"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
         }
       ]
     },
@@ -399,6 +422,290 @@
       "required": [
         "version",
         "cliente",
+        "agentes"
+      ]
+    },
+    "idModelo": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(?!.*://)[A-Za-z0-9][A-Za-z0-9._:/-]*(?![\\s\\S])"
+    },
+    "varianteModelo": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])"
+    },
+    "esfuerzoModelo": {
+      "enum": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    "verbosidadModelo": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "identidadModelo": {
+      "type": "object",
+      "properties": {
+        "proveedor": {
+          "$ref": "#/$defs/identificador"
+        },
+        "id": {
+          "$ref": "#/$defs/idModelo"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "proveedor",
+        "id"
+      ]
+    },
+    "opcionesModelo": {
+      "type": "object",
+      "properties": {
+        "esfuerzo": {
+          "$ref": "#/$defs/esfuerzoModelo"
+        },
+        "verbosidad": {
+          "$ref": "#/$defs/verbosidadModelo"
+        },
+        "variante": {
+          "$ref": "#/$defs/varianteModelo"
+        }
+      },
+      "additionalProperties": false
+    },
+    "solicitudOpcionesModelo": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/opcionesModelo"
+        },
+        {
+          "not": {
+            "required": [
+              "esfuerzo",
+              "variante"
+            ]
+          }
+        }
+      ]
+    },
+    "alternativaModelo": {
+      "type": "object",
+      "properties": {
+        "proveedor": {
+          "$ref": "#/$defs/identificador"
+        },
+        "id": {
+          "$ref": "#/$defs/idModelo"
+        },
+        "condiciones": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "no_disponible",
+              "limite",
+              "error_transitorio"
+            ]
+          },
+          "minItems": 1
+        },
+        "max_intentos": {
+          "type": "integer",
+          "const": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "proveedor",
+        "id",
+        "condiciones",
+        "max_intentos"
+      ]
+    },
+    "fichaModelo": {
+      "type": "object",
+      "properties": {
+        "proveedor": {
+          "$ref": "#/$defs/identificador"
+        },
+        "id": {
+          "$ref": "#/$defs/idModelo"
+        },
+        "disponible": {
+          "type": "boolean"
+        },
+        "estado_credencial": {
+          "enum": [
+            "disponible",
+            "ausente",
+            "no_requerida"
+          ]
+        },
+        "credencial": {
+          "$ref": "#/$defs/credencial"
+        },
+        "origen": {
+          "enum": [
+            "local",
+            "remoto"
+          ]
+        },
+        "opciones": {
+          "type": "object",
+          "properties": {
+            "esfuerzo": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/esfuerzoModelo"
+              }
+            },
+            "verbosidad": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/verbosidadModelo"
+              }
+            },
+            "variante": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/varianteModelo"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "proveedor",
+        "id",
+        "disponible",
+        "estado_credencial"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "credencial"
+            ]
+          },
+          "then": {
+            "properties": {
+              "estado_credencial": {
+                "enum": [
+                  "disponible",
+                  "ausente"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "inventarioModelos": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "cliente": {
+          "enum": [
+            "opencode",
+            "claude",
+            "codex"
+          ]
+        },
+        "heredado": {
+          "$ref": "#/$defs/identidadModelo"
+        },
+        "modelos": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/fichaModelo"
+          }
+        },
+        "referencias": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/nombreNativo"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/identidadModelo"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cliente",
+        "modelos"
+      ]
+    },
+    "observacionModelos": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "cliente": {
+          "enum": [
+            "opencode",
+            "claude",
+            "codex"
+          ]
+        },
+        "ejecucion": {
+          "$ref": "#/$defs/varianteModelo"
+        },
+        "agentes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/nombreNativo"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "proveedor": {
+                "$ref": "#/$defs/identificador"
+              },
+              "id": {
+                "$ref": "#/$defs/idModelo"
+              },
+              "opciones": {
+                "$ref": "#/$defs/opcionesModelo"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "proveedor",
+              "id"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cliente",
+        "ejecucion",
         "agentes"
       ]
     }

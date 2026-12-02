@@ -24,6 +24,11 @@ CAPACIDADES_AGENTE = ("lectura", "edicion", "terminal", "delegacion", "web")
 RESERVADOS_WINDOWS = {"con", "prn", "aux", "nul",
                       *(f"{prefijo}{numero}" for prefijo in ("com", "lpt") for numero in range(1, 10))}
 MODELO = r"[A-Za-z0-9][A-Za-z0-9._:/-]*"
+VARIANTE = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+NIVELES_ESFUERZO = ("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+NIVELES_VERBOSIDAD = ("low", "medium", "high")
+CONDICIONES_ALTERNATIVA = ("no_disponible", "limite", "error_transitorio")
+OPCIONES_MODELO = {"esfuerzo": NIVELES_ESFUERZO, "verbosidad": NIVELES_VERBOSIDAD, "variante": None}
 IDIOMA = r"[a-z]{2,3}(?:-[A-Z]{2})?"
 REFERENCIAS = {"env": r"[A-Z_][A-Z0-9_]*", "keychain": r"[A-Za-z0-9][A-Za-z0-9._-]*"}
 CAMPOS_PREFERENCIAS = {"idioma", "detalle", "agentes", "roles", "flujos", "politicas"}
@@ -46,7 +51,9 @@ def campos_publicos(catalogo):
     campos = (CAMPOS_PREFERENCIAS | CAMPOS_POLITICA | set(CLIENTES) | set(ACCIONES)
               | {"version", "tipo", "comun", "clientes", "activo", "modelo", "proveedor", "id",
                  "credencial", "nombre", "roles", "comandos", "skills", "perfil", "instrucciones",
-                 "descripcion", "alcance", "capacidades", "delega", "referencia", "cliente"})
+                                  "descripcion", "alcance", "capacidades", "delega", "referencia", "cliente",
+                 "opciones", "esfuerzo", "verbosidad", "variante", "alternativa", "condiciones", "max_intentos",
+                 "heredado", "modelos", "disponible", "estado_credencial", "origen", "referencias", "ejecucion"})
     if catalogo is not None:
         campos.update(catalogo.agentes)
         campos.update(catalogo.flujos)
@@ -76,7 +83,7 @@ def validar_archivo(datos, fuente):
     if datos.st_nlink != 1:
         if fuente == "usuario":
             error(raiz, "se requiere un archivo privado sin enlaces duros")
-        if fuente in ("politica-host", "politica-admin", "inventario-host"):
+        if fuente in ("politica-host", "politica-admin", "inventario-host", "inventario-modelos", "observacion-modelos"):
             error(raiz, "se requiere un archivo externo sin enlaces duros")
 
 
@@ -174,20 +181,59 @@ def lista_limitada(valor, ruta, conocidos=None, *, formato=IDENTIFICADOR, normal
         vistos.add(identidad)
 
 
+def validar_referencia_credencial(referencia, ruta):
+    objeto(referencia, ruta, permitidas=("tipo", "nombre"), requeridas=("tipo", "nombre"))
+    tipo = referencia["tipo"]
+    if not isinstance(tipo, str) or tipo not in REFERENCIAS:
+        error(f"{ruta}.tipo", "tipo de referencia no admitido")
+    texto_formato(referencia["nombre"], f"{ruta}.nombre", REFERENCIAS[tipo])
+
+
+def validar_identidad_modelo(modelo, ruta):
+    for campo, formato in (("proveedor", IDENTIFICADOR), ("id", MODELO)):
+        if campo not in modelo:
+            error(f"{ruta}.{campo}", "campo obligatorio")
+        texto_formato(modelo[campo], f"{ruta}.{campo}", formato)
+    if "://" in modelo["id"]:
+        error(f"{ruta}.id", "indica un identificador de modelo del cliente")
+
+
+def validar_opciones_modelo(opciones, ruta):
+    objeto(opciones, ruta, permitidas=OPCIONES_MODELO)
+    for campo, valor in opciones.items():
+        dominio = OPCIONES_MODELO[campo]
+        if dominio is None:
+            texto_formato(valor, f"{ruta}.{campo}", VARIANTE)
+        elif valor not in dominio:
+            error(f"{ruta}.{campo}", "valor de opción no admitido")
+
+
 def validar_modelo(valor, ruta):
     if valor is None:
         return
-    campos = ("proveedor", "id", "credencial")
-    objeto(valor, ruta, permitidas=campos, requeridas=("proveedor", "id"))
-    texto_formato(valor["proveedor"], f"{ruta}.proveedor", IDENTIFICADOR)
-    texto_formato(valor["id"], f"{ruta}.id", MODELO)
+    objeto(valor, ruta, permitidas=("proveedor", "id", "credencial", "opciones", "alternativa"))
+    if "proveedor" in valor or "id" in valor or "credencial" in valor:
+        validar_identidad_modelo(valor, ruta)
+    elif not valor:
+        error(ruta, "indica null para heredar o configura una opción")
     if "credencial" in valor:
-        referencia = valor["credencial"]
-        objeto(referencia, f"{ruta}.credencial", permitidas=("tipo", "nombre"), requeridas=("tipo", "nombre"))
-        tipo = referencia["tipo"]
-        if not isinstance(tipo, str) or tipo not in REFERENCIAS:
-            error(f"{ruta}.credencial.tipo", "tipo de referencia no admitido")
-        texto_formato(referencia["nombre"], f"{ruta}.credencial.nombre", REFERENCIAS[tipo])
+        validar_referencia_credencial(valor["credencial"], f"{ruta}.credencial")
+    if "opciones" in valor:
+        validar_opciones_modelo(valor["opciones"], f"{ruta}.opciones")
+        if "esfuerzo" in valor["opciones"] and "variante" in valor["opciones"]:
+            error(f"{ruta}.opciones", "elige esfuerzo o variante, no ambos")
+    if "alternativa" in valor:
+        alterna = valor["alternativa"]
+        campo = f"{ruta}.alternativa"
+        claves = ("proveedor", "id", "condiciones", "max_intentos")
+        objeto(alterna, campo, permitidas=claves, requeridas=claves)
+        validar_identidad_modelo(alterna, campo)
+        lista_limitada(alterna["condiciones"], f"{campo}.condiciones", CONDICIONES_ALTERNATIVA,
+                       formato=r"[a-z]+(?:_[a-z]+)*")
+        if not alterna["condiciones"]:
+            error(f"{campo}.condiciones", "indica al menos una condición")
+        if type(alterna["max_intentos"]) is not int or alterna["max_intentos"] != 1:
+            error(f"{campo}.max_intentos", "se admite un único intento alternativo")
 
 
 def validar_nombre_nativo(valor, ruta):
@@ -369,10 +415,11 @@ def restringir(efectiva, procedencia, politicas):
                 agente["activo"] = False
                 procedencia[f"agentes.{nombre}.activo"]["restricciones"].append(f"{origen}.agentes_permitidos")
             modelo = agente["modelo"]
-            if (modelo is not None and "proveedores_permitidos" in politica
-                    and modelo["proveedor"] not in politica["proveedores_permitidos"]):
-                ruta = f"agentes.{nombre}.modelo.proveedor"
-                error(procedencia[ruta]["preferencia"], f"proveedor fuera de {origen}.proveedores_permitidos")
+            if modelo is not None and "proveedores_permitidos" in politica:
+                for sufijo, solicitud in (("", modelo), (".alternativa", modelo.get("alternativa", {}))):
+                    if "proveedor" in solicitud and solicitud["proveedor"] not in politica["proveedores_permitidos"]:
+                        ruta = f"agentes.{nombre}.modelo{sufijo}.proveedor"
+                        error(procedencia[ruta]["preferencia"], f"proveedor fuera de {origen}.proveedores_permitidos")
         for nombre in efectiva["flujos"]:
             if "flujos_permitidos" in politica and nombre not in politica["flujos_permitidos"]:
                 efectiva["flujos"][nombre] = False
@@ -482,6 +529,10 @@ def main(argv=None):
             subparser.add_argument("--politica-admin", type=Path, help="política suministrada por el administrador")
         if nombre == "plan-agentes":
             subparser.add_argument("--inventario-host", type=Path, help="inventario declarativo del invocador")
+            subparser.add_argument("--inventario-modelos", type=Path, help="inventario estático del invocador")
+            subparser.add_argument("--observacion-modelos", type=Path, help="evidencia de ejecución aportada por el host")
+            subparser.add_argument("--autorizar-alternativa", action="append", default=[],
+                                   help="AGENTE=PROVEEDOR/ID@CONDICIONES para un solo intento alternativo")
     args = parser.parse_args(argv)
     try:
         proyecto = raiz_proyecto(args.proyecto)
@@ -519,8 +570,16 @@ def main(argv=None):
                 inventario = documento_externo(args.inventario_host, proyecto, "inventario-host", catalogo=catalogo)
                 if inventario is None:
                     error("inventario-host:$", "se esperaba un objeto")
+            entradas_modelos = {}
+            for fuente, archivo in (("inventario-modelos", args.inventario_modelos),
+                                    ("observacion-modelos", args.observacion_modelos)):
+                if archivo is not None:
+                    datos = documento_externo(archivo, proyecto, fuente, catalogo=catalogo)
+                    if datos is None:
+                        error(f"{fuente}:$", "se esperaba un objeto")
+                    entradas_modelos[fuente] = datos
             try:
-                salida = planificar(PAQUETE, salida, inventario)
+                salida = planificar(PAQUETE, salida, inventario, entradas_modelos, args.autorizar_alternativa)
             except ValueError as fallo:
                 error("plan", str(fallo))
     except ErrorConfiguracion as fallo:

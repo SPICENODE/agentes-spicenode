@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cliente": "opencode",
+  "ejecucion": "sesion-ejemplo",
+  "agentes": {
+    "spice-revisor": {
+      "proveedor": "equipo-demo",
+      "id": "modelo-local:8b",
+      "opciones": {
+        "variante": "profunda"
+      }
+    }
+  }
+}
