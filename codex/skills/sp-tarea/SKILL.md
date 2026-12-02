@@ -1,6 +1,6 @@
 ---
 name: sp-tarea
-description: Trabaja una tarea del backlog cargando solo el contexto que necesita. Solo cuando el usuario escriba $sp-tarea. Uso: $sp-tarea SP-xx
+description: "Trabaja una tarea del backlog cargando solo el contexto que necesita. Solo cuando el usuario escriba $sp-tarea. Uso: $sp-tarea SP-xx"
 ---
 
 Tarea: lo que el usuario escriba después de `$sp-tarea`

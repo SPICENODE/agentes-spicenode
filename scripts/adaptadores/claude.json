@@ -1,0 +1,47 @@
+{
+  "version_probada": null,
+  "estado_verificacion": "sin prueba en cliente",
+  "capacidades": {
+    "invocacion": "nativa",
+    "delegacion": "nativa",
+    "argumentos": "nativa",
+    "preguntas": "nativa con alternativa conversacional",
+    "consultas": "expansion nativa",
+    "permisos": "tools y allowed-tools nativos; aplicacion no verificada"
+  },
+  "roles": {
+    "spice-explorador": {
+      "color": "blue",
+      "tools": "Read, Grep, Glob, Bash"
+    },
+    "spice-implementador": {
+      "color": "green"
+    },
+    "spice-revisor": {
+      "color": "yellow",
+      "tools": "Read, Grep, Glob, Bash"
+    },
+    "spice-git": {
+      "color": "purple",
+      "tools": "Read, Grep, Glob, Bash"
+    },
+    "spice-cronista": {
+      "color": "cyan",
+      "tools": "Read, Grep, Glob, Edit, Write, Bash"
+    }
+  },
+  "comandos": {
+    "sp-revisar": {
+      "allowed-tools": "Bash(git diff:*)"
+    },
+    "sp-pr": {
+      "allowed-tools": "Bash(git status:*)"
+    },
+    "sp-registro": {
+      "allowed-tools": "Bash(git log:*), Bash(git status:*)"
+    },
+    "sp-retomar": {
+      "allowed-tools": "Bash(git log:*)"
+    }
+  }
+}

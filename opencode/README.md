@@ -182,8 +182,12 @@ herramienta).
 Puedes llamar a cualquier subagente directamente escribiendo `@spice-revisor …` en
 el chat.
 
-**Seguridad incluida**: ningún agente puede hacer `git push --force`,
-`git reset --hard` ni `git clean -f`. El push y la PR siempre piden tu permiso.
+Los perfiles de OpenCode 2.x incluyen reglas `permissions` con acciones `shell`
+y `edit` según el rol. Explorador, revisor y agente Git tienen reglas que
+deniegan la edición directa. Spice, el implementador y el agente Git incluyen
+denegaciones para patrones concretos de comandos Git. El método pide
+autorización antes de publicar y encarga al cronista editar solo documentación.
+La ejecución efectiva de las reglas depende de la configuración de OpenCode.
 
 ## Las skills
 

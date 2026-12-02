@@ -2,7 +2,7 @@
 
 Recorre los bloques en orden. No hace falta hacer todas las preguntas: salta las que
 ya estén respondidas y profundiza donde haya dudas. Entre paréntesis, opciones típicas
-para ofrecer en la herramienta de preguntas.
+para ofrecer en cada ronda.
 
 ## Bloque 1 · Visión
 

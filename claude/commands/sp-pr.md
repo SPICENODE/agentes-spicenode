@@ -13,3 +13,5 @@ Sigue tu procedimiento fijo. Pide autorización explícita antes de hacer push o
 la pull request.
 
 Delega la operación en el subagente `spice-git`. Antes de cualquier push o PR, pide mi autorización.
+
+Si el subagente no está disponible, informa de la limitación y deja la comprobación delegada pendiente.

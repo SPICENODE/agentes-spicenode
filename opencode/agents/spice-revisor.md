@@ -7,19 +7,19 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "*"
     effect: ask
-  - action: bash
+  - action: shell
     resource: "git diff*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git log*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git status*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git show*"
     effect: allow
 ---

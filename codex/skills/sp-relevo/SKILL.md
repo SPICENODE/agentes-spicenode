@@ -1,6 +1,6 @@
 ---
 name: sp-relevo
-description: Cierra la sesión antes de quedarse sin tokens y deja el relevo escrito para continuar después. Solo cuando el usuario escriba $sp-relevo. Uso: $sp-relevo [motivo]
+description: "Cierra la sesión antes de quedarse sin tokens y deja el relevo escrito para continuar después. Solo cuando el usuario escriba $sp-relevo. Uso: $sp-relevo [motivo]"
 ---
 
 Modo relevo. Motivo: lo que el usuario escriba después de `$sp-relevo`

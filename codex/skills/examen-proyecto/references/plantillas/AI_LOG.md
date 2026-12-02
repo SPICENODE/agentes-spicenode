@@ -6,7 +6,7 @@ se midió se escribe «no medido».
 <!-- Plantilla:
 ## AAAA-MM-DD · <título corto> · <SP-xx / issue>
 
-- Herramienta: OpenCode (método SPICENODE). Responsable: <persona>.
+- Herramienta: Codex (método SPICENODE). Responsable: <persona>.
 - Contexto cargado: <AGENTS.md, prompts/…, docs/…>
 - Cambio: <qué se hizo>. Rama/commit: <…>
 - Verificación: <comando> → <resultado real>

@@ -4,16 +4,16 @@ mode: subagent
 color: "#78716c"
 steps: 15
 permissions:
-  - action: bash
+  - action: shell
     resource: "*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git log*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git status*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git diff --stat*"
     effect: allow
 ---

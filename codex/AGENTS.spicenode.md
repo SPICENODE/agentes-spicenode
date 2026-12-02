@@ -22,6 +22,8 @@
 - Referencia en vez de pegar: cita `ruta:línea` en lugar de copiar archivos.
 - No cambies el alcance ni las decisiones de un ADR sin preguntar.
 - Nunca presentes como hecho algo que no has ejecutado o comprobado.
+- Si falta el terminal o un subagente, indica qué paso queda pendiente. Una
+  revisión sin subagente no acredita revisión independiente.
 
 ### Presupuesto (skill `fragmentacion`)
 

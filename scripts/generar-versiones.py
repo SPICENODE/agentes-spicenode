@@ -1,178 +1,233 @@
-"""Regenera las versiones Claude Code y Codex del mod a partir de opencode/.
+"""Genera los artefactos versionados del método. Usa --check para solo comprobar."""
 
-La fuente única del método es opencode/ (agentes, comandos y skills). Este script
-reescribe solo las partes derivadas de claude/ y codex/; los instaladores, la barra
-de estado, los README y los manifiestos se mantienen a mano.
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from tempfile import NamedTemporaryFile
 
-Uso (desde la raíz del repositorio):  python scripts/generar-versiones.py
-"""
-import re, shutil, sys
-from pathlib import Path
-
-repo = Path(__file__).resolve().parent.parent
-src = repo / 'opencode'
-GENERADOS = {
-    'claude': ['agents', 'commands', 'skills', 'output-styles'],
-    'codex': ['agents', 'skills', 'AGENTS.spicenode.md'],
-}
-target = out = TOOL = None
-SUBAGENTS = ['spice-explorador', 'spice-implementador', 'spice-revisor', 'spice-git', 'spice-cronista']
-METHOD_SKILLS = ['cavernicola', 'contexto-por-capas', 'fragmentacion', 'examen-proyecto']
+# Importar el adaptador no debe crear __pycache__ durante --check.
+sys.dont_write_bytecode = True
+from adaptadores import CLIENTES, renderizar
 
 
-def split(md: str):
-    m = re.match(r'^---\n(.*?)\n---\n?(.*)$', md, re.S)
-    return (m.group(1), m.group(2).lstrip('\n')) if m else ('', md)
+INVENTARIO = "scripts/artefactos-generados.json"
+IDENTIFICADOR = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+REFERENCIA = re.compile(r"references/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.md")
 
 
-def field(front: str, key: str) -> str:
-    m = re.search(rf'^{key}:\s*(.*)$', front, re.M)
-    return m.group(1).strip().strip('"') if m else ''
+def json_sin_duplicados(pares):
+    objeto = {}
+    for clave, valor in pares:
+        if clave in objeto:
+            raise ValueError(f"clave duplicada {clave!r}")
+        objeto[clave] = valor
+    return objeto
 
 
-def adapt(text: str) -> str:
-    text = re.sub(r'`?@(spice-[a-z]+)`?', r'el subagente `\1`', text)
-    text = text.replace('OpenCode (método SPICENODE)', f'{TOOL} (método SPICENODE)')
-    if target == 'claude':
-        text = text.replace('la herramienta de preguntas', 'la herramienta AskUserQuestion (hasta 4 preguntas por llamada)')
-        text = text.replace('Usa la herramienta de preguntas', 'Usa la herramienta AskUserQuestion (hasta 4 preguntas por llamada)')
-    else:
-        text = text.replace('la herramienta de preguntas', 'un único mensaje con las preguntas numeradas')
-        text = text.replace('Usa la herramienta de preguntas', 'Pregunta en un único mensaje numerado')
-        text = re.sub(r'(?<![\w/.])/sp-([a-z]+)', r'$sp-\1', text)
-    text = text.replace('(skill `cavernicola`', '(skill `cavernicola`')
-    return text
+def leer_json(ruta):
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"), object_pairs_hook=json_sin_duplicados)
+        if not isinstance(datos, dict):
+            raise ValueError("se esperaba un objeto JSON")
+        return datos
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{ruta.name}: {error}") from error
 
 
-def write(path: Path, content: str):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding='utf-8', newline='\n')
+def ruta_segura(raiz, relativa):
+    ruta = raiz.joinpath(*PurePosixPath(relativa).parts)
+    if ruta.resolve() != ruta:
+        raise ValueError(f"{relativa}: la ruta apunta a un enlace o sale del directorio esperado")
+    return ruta
 
 
-# ---------------------------------------------------------------- skills
-def copy_method_skills(dest_root: Path):
-    for s in METHOD_SKILLS:
-        shutil.copytree(src / 'skills' / s, dest_root / s)
-        p = dest_root / s / 'SKILL.md'
-        front, body = split(p.read_text(encoding='utf-8'))
-        desc = field(front, 'description')
-        write(p, f'---\nname: {s}\ndescription: {desc}\n---\n\n{adapt(body)}')
-    plant = dest_root / 'examen-proyecto' / 'references' / 'plantillas'
-    (plant / 'AGENTS.md').rename(plant / 'AGENTS.plantilla.md')
-    sk = dest_root / 'examen-proyecto' / 'SKILL.md'
-    t = sk.read_text(encoding='utf-8')
-    t = t.replace('| `AGENTS.md`          | `AGENTS.md`                      |',
-                  '| `AGENTS.plantilla.md` | `AGENTS.md`                     |')
-    if target == 'claude':
-        write(plant / 'CLAUDE.plantilla.md',
-              '# Instrucciones del proyecto\n\n@AGENTS.md\n\nEl contexto del proyecto vive en `AGENTS.md` y en `docs/`.\n'
-              'Este archivo solo lo importa para que Claude Code lo cargue en cada sesión.\n')
-        t = t.replace('| `AGENTS.plantilla.md` | `AGENTS.md`                     |',
-                      '| `AGENTS.plantilla.md` | `AGENTS.md`                     |\n| `CLAUDE.plantilla.md` | `CLAUDE.md` (importa `AGENTS.md`) |')
-    write(sk, t)
+def leer_metodo(raiz):
+    catalogo = leer_json(ruta_segura(raiz, "metodo/catalogo.json"))
+    if (set(catalogo) != {"version", "roles", "comandos", "skills"}
+            or type(catalogo["version"]) is not int or catalogo["version"] != 1):
+        raise ValueError("catalogo.json: se esperaba un catálogo de versión 1")
+
+    textos = {}
+    for familia, campos in (
+        ("roles", {"descripcion", "funcion"}),
+        ("comandos", {"descripcion", "rol", "uso"}),
+        ("skills", {"descripcion", "referencias"}),
+    ):
+        definiciones = catalogo[familia]
+        if not isinstance(definiciones, dict) or not definiciones:
+            raise ValueError(f"catalogo.json: {familia} debe ser un objeto no vacío")
+        for nombre, definicion in definiciones.items():
+            etiqueta = f"catalogo.json:{familia}/{nombre}"
+            if not IDENTIFICADOR.fullmatch(nombre) or not isinstance(definicion, dict) or set(definicion) != campos:
+                raise ValueError(f"{etiqueta}: identificador o campos inválidos")
+            for campo in campos - {"referencias"}:
+                valor = definicion[campo]
+                if not isinstance(valor, str) or not valor.strip() or "\n" in valor or "\r" in valor:
+                    raise ValueError(f"{etiqueta}: {campo} debe ser una línea de texto")
+            if familia == "roles" and definicion["funcion"] not in ("principal", "entrevista", "delegado"):
+                raise ValueError(f"{etiqueta}: función de rol desconocida")
+            if familia == "comandos" and definicion["rol"] not in catalogo["roles"]:
+                raise ValueError(f"{etiqueta}: referencia de rol desconocida {definicion['rol']!r}")
+            if familia == "skills":
+                ruta = f"{familia}/{nombre}/SKILL.md"
+                referencias = definicion["referencias"]
+                if not isinstance(referencias, list) or not all(
+                    isinstance(referencia, str) and REFERENCIA.fullmatch(referencia)
+                    for referencia in referencias
+                ) or len({referencia.casefold() for referencia in referencias}) != len(referencias):
+                    raise ValueError(f"{etiqueta}: referencias inválidas o duplicadas")
+                for referencia in referencias:
+                    clave = f"{familia}/{nombre}/{referencia}"
+                    textos[clave] = leer_texto(raiz, clave)
+            else:
+                ruta = f"{familia}/{nombre}.md"
+            textos[ruta] = leer_texto(raiz, ruta)
+            if familia == "skills":
+                usadas = set(REFERENCIA.findall(textos[ruta]))
+                usadas.update(referencias_tabla(textos[ruta], etiqueta))
+                desconocidas = usadas - set(referencias)
+                if desconocidas:
+                    raise ValueError(f"{etiqueta}: referencias sin declarar: {', '.join(sorted(desconocidas))}")
+
+    funciones = [definicion["funcion"] for definicion in catalogo["roles"].values()]
+    if funciones.count("principal") != 1 or funciones.count("entrevista") != 1:
+        raise ValueError("catalogo.json: se requiere exactamente un rol principal y uno de entrevista")
+    if catalogo["comandos"].keys() & catalogo["skills"].keys():
+        raise ValueError("catalogo.json: comando y skill con el mismo identificador")
+    return catalogo, textos
 
 
-# ---------------------------------------------------------------- comandos
-COMMANDS = {
-    'sp-inicio': ('[idea del proyecto]', None),
-    'sp-tarea': ('SP-xx', None),
-    'sp-buscar': ('<qué buscar>', None),
-    'sp-revisar': ('[contexto]', 'Bash(git diff:*)'),
-    'sp-pr': ('[#issue o descripción]', 'Bash(git status:*)'),
-    'sp-registro': ('[notas]', 'Bash(git log:*), Bash(git status:*)'),
-    'sp-relevo': ('[motivo]', None),
-    'sp-retomar': ('[notas]', 'Bash(git log:*)'),
-    'sp-breve': ('[lite|normal|ultra|off]', None),
-}
+def referencias_tabla(texto, etiqueta):
+    marcador = "{{plantillas-instrucciones}}"
+    if marcador not in texto:
+        return set()
 
-DELEGATE = {
-    'spice-explorador': 'Delega la búsqueda en el subagente `spice-explorador` y devuelve su resultado tal cual.',
-    'spice-revisor': 'Delega la revisión en el subagente `spice-revisor` y devuelve su informe tal cual.',
-    'spice-git': 'Delega la operación en el subagente `spice-git`. Antes de cualquier push o PR, pide mi autorización.',
-    'spice-cronista': 'Delega el registro en el subagente `spice-cronista`.',
-}
+    lineas = [linea.strip() for linea in texto.splitlines()]
+    if lineas.count(marcador) != 1 or texto.count(marcador) != 1:
+        raise ValueError(f"{etiqueta}: se requiere una fila para {marcador}")
+    fila_marcador = lineas.index(marcador)
+    inicio = fila_marcador
+    while inicio > 0 and lineas[inicio - 1].startswith("|"):
+        inicio -= 1
+    fin = fila_marcador + 1
+    while fin < len(lineas) and lineas[fin].startswith("|"):
+        fin += 1
+    if fila_marcador - inicio < 2 or not re.fullmatch(r"\|(?:\s*:?-+:?\s*\|){2}", lineas[inicio + 1]):
+        raise ValueError(f"{etiqueta}: la tabla de plantillas requiere encabezado y separador")
 
-ENTREVISTADOR = src / 'agents' / 'spice-entrevistador.md'
-
-
-def command_body(name: str, body: str, agent: str) -> str:
-    body = body.replace('$1', '$ARGUMENTS')
-    if name == 'sp-inicio':
-        _, ent = split(ENTREVISTADOR.read_text(encoding='utf-8'))
-        body = re.sub(r'Estado actual del directorio:\n!`[^`]*`\n\nArchivos de primer nivel:\n!`[^`]*`\n\n',
-                      'Empieza ejecutando `git status --short --branch` y `git ls-files` (si no es un repositorio Git, lista la carpeta).\n\n', body)
-        body = adapt(ent) + '\n---\n\n' + body
-    if target == 'codex':
-        body = re.sub(r'!`([^`]*)`', r'Ejecuta `\1` y usa su salida.', body)
-    if agent in DELEGATE:
-        body = body.rstrip() + '\n\n' + DELEGATE[agent] + '\n'
-    return adapt(body)
+    referencias = {"references/plantillas/instrucciones.md"}
+    for fila in lineas[inicio + 2:fin]:
+        if fila == marcador:
+            continue
+        plantilla = re.match(r"\|\s*`([^`]+)`\s*\|", fila)
+        if plantilla is None:
+            raise ValueError(f"{etiqueta}: fila de plantillas inválida: {fila}")
+        referencias.add(f"references/plantillas/{plantilla[1]}")
+    return referencias
 
 
-# ---------------------------------------------------------------- Claude Code
-def build_claude():
-    copy_method_skills(out / 'skills')
-    colors = {'spice-explorador': 'blue', 'spice-implementador': 'green', 'spice-revisor': 'yellow',
-              'spice-git': 'purple', 'spice-cronista': 'cyan'}
-    tools = {'spice-explorador': 'Read, Grep, Glob, Bash', 'spice-revisor': 'Read, Grep, Glob, Bash',
-             'spice-git': 'Read, Grep, Glob, Bash', 'spice-cronista': 'Read, Grep, Glob, Edit, Write, Bash',
-             'spice-implementador': None}
-    for a in SUBAGENTS:
-        front, body = split((src / 'agents' / f'{a}.md').read_text(encoding='utf-8'))
-        fm = [f'name: {a}', f'description: {field(front, "description")}']
-        if tools[a]:
-            fm.append(f'tools: {tools[a]}')
-        fm += ['model: inherit', f'color: {colors[a]}']
-        write(out / 'agents' / f'{a}.md', '---\n' + '\n'.join(fm) + '\n---\n\n' + adapt(body))
-    for c, (hint, allowed) in COMMANDS.items():
-        front, body = split((src / 'commands' / f'{c}.md').read_text(encoding='utf-8'))
-        agent = field(front, 'agent')
-        fm = [f'description: {field(front, "description")}', f'argument-hint: "{hint}"']
-        if allowed:
-            fm.append(f'allowed-tools: {allowed}')
-        write(out / 'commands' / f'{c}.md', '---\n' + '\n'.join(fm) + '\n---\n\n' + command_body(c, body, agent))
-    front, body = split((src / 'agents' / 'spice.md').read_text(encoding='utf-8'))
-    write(out / 'output-styles' / 'spicenode.md',
-          '---\nname: SPICENODE\ndescription: Método SPICENODE: contexto por capas, subagentes, presupuesto vigilado y respuestas breves.\n'
-          'keep-coding-instructions: true\n---\n\n' + adapt(body))
+def leer_texto(raiz, clave):
+    try:
+        texto = ruta_segura(raiz, f"metodo/{clave}").read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        raise ValueError(f"metodo/{clave}: {error}") from error
+    if not texto.strip() or "\x00" in texto:
+        raise ValueError(f"metodo/{clave}: se esperaba Markdown de texto no vacío")
+    return texto.rstrip("\n") + "\n"
 
 
-# ---------------------------------------------------------------- Codex
-def toml_ml(text: str) -> str:
-    assert "'''" not in text
-    return "'''\n" + text.rstrip() + "\n'''"
+def huella(datos):
+    return hashlib.sha256(datos).hexdigest()
 
 
-def build_codex():
-    copy_method_skills(out / 'skills')
-    for c, (hint, _) in COMMANDS.items():
-        front, body = split((src / 'commands' / f'{c}.md').read_text(encoding='utf-8'))
-        agent = field(front, 'agent')
-        desc = field(front, 'description').replace('/sp-', '$sp-')
-        body = command_body(c, body, agent).replace('$ARGUMENTS', 'lo que el usuario escriba después de `$' + c + '`')
-        d = out / 'skills' / c
-        write(d / 'SKILL.md', f'---\nname: {c}\ndescription: {desc} Solo cuando el usuario escriba ${c}. Uso: ${c} {hint}\n---\n\n{body}')
-        write(d / 'agents' / 'openai.yaml', 'policy:\n  allow_implicit_invocation: false\n')
-    for a in SUBAGENTS:
-        front, body = split((src / 'agents' / f'{a}.md').read_text(encoding='utf-8'))
-        desc = field(front, 'description').replace('"', "'")
-        write(out / 'agents' / f'{a}.toml',
-              f'name = "{a}"\ndescription = "{desc}"\ndeveloper_instructions = {toml_ml(adapt(body))}\n')
-    _, body = split((src / 'agents' / 'spice.md').read_text(encoding='utf-8'))
-    body = adapt(body).replace('Eres **Spice**, el agente principal del método SPICENODE.',
-                               'Trabajas con el **método SPICENODE**.')
-    body = re.sub(r'^## ', '### ', body.split('\n', 2)[2].strip(), flags=re.M)
-    write(out / 'AGENTS.spicenode.md', '<!-- spicenode:inicio -->\n## Método SPICENODE\n\n' + body + '\n<!-- spicenode:fin -->\n')
+def planificar(raiz):
+    catalogo, textos = leer_metodo(raiz)
+    artefactos = {}
+    for cliente in CLIENTES:
+        perfil = leer_json(ruta_segura(raiz, f"scripts/adaptadores/{cliente}.json"))
+        salida = renderizar(catalogo, textos, cliente, perfil)
+        artefactos.update({f"{cliente}/{ruta}": contenido.encode("utf-8") for ruta, contenido in salida.items()})
+    return dict(sorted(artefactos.items()))
 
 
-for target in ('claude', 'codex'):
-    out = repo / target
-    TOOL = {'claude': 'Claude Code', 'codex': 'Codex'}[target]
-    for parte in GENERADOS[target]:
-        ruta = out / parte
-        if ruta.is_dir():
-            shutil.rmtree(ruta)
-        elif ruta.exists():
-            ruta.unlink()
-    build_claude() if target == 'claude' else build_codex()
-    print(f'{target}/ regenerado')
+def preparar_escrituras(raiz, artefactos):
+    ruta_inventario = ruta_segura(raiz, INVENTARIO)
+    inventario = leer_json(ruta_inventario)
+    for ruta, digest in inventario.items():
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ValueError(f"{INVENTARIO}: huella inválida para {ruta}")
+
+    cambios = {}
+    conflictos = []
+    for relativa, contenido in artefactos.items():
+        ruta = ruta_segura(raiz, relativa)
+        anterior = ruta.read_bytes() if ruta.exists() else None
+        if anterior == contenido:
+            continue
+        if anterior is not None and inventario.get(relativa) != huella(anterior):
+            conflictos.append(relativa)
+        else:
+            cambios[ruta] = contenido
+    if conflictos:
+        raise ValueError(
+            "artefactos personalizados o sin registrar; se conservaron todas las salidas:\n  "
+            + "\n  ".join(conflictos)
+        )
+
+    retirados = inventario.keys() - artefactos.keys()
+    if retirados:
+        raise ValueError(
+            f"{INVENTARIO}: rutas retiradas; revisa sus archivos y quita del inventario las entradas retiradas:\n  "
+            + "\n  ".join(sorted(retirados))
+        )
+
+    esperado = {ruta: huella(datos) for ruta, datos in artefactos.items()}
+    contenido = (json.dumps(esperado, indent=2) + "\n").encode("utf-8")
+    if ruta_inventario.read_bytes() != contenido:
+        cambios[ruta_inventario] = contenido
+    return cambios
+
+
+def escribir(ruta, contenido):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = None
+    try:
+        with NamedTemporaryFile(dir=ruta.parent, prefix=".spicenode-", delete=False) as archivo:
+            temporal = Path(archivo.name)
+            archivo.write(contenido)
+        temporal.replace(ruta)
+    finally:
+        if temporal is not None:
+            temporal.unlink(missing_ok=True)
+
+
+def main(argv=None, *, raiz=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="comprueba las salidas sin escribir")
+    opciones = parser.parse_args(argv)
+    raiz = (raiz or Path(__file__).parent.parent).resolve()
+    try:
+        artefactos = planificar(raiz)
+        cambios = preparar_escrituras(raiz, artefactos)
+        if opciones.check:
+            if cambios:
+                print("Artefactos sin actualizar:", file=sys.stderr)
+                for ruta in cambios:
+                    print(f"  {ruta.relative_to(raiz).as_posix()}", file=sys.stderr)
+                return 1
+        else:
+            for ruta, contenido in cambios.items():
+                escribir(ruta, contenido)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    print(f"{len(artefactos)} artefactos comprobados" if opciones.check else
+          f"{len(artefactos)} artefactos previstos, {len(cambios)} archivos actualizados")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

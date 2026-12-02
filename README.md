@@ -136,16 +136,27 @@ En Claude Code también puedes instalarlo como plugin:
 ## Estructura del repositorio
 
 ```
-instalar.ps1 · instalar.sh     instalador único (detecta tus herramientas)
-opencode/                      versión OpenCode — fuente del método
-claude/                        versión Claude Code (incluye el plugin)
-codex/                         versión Codex
-.claude-plugin/                marketplace para instalarlo como plugin de Claude Code
-scripts/generar-versiones.py   regenera claude/ y codex/ a partir de opencode/
+instalar.ps1 · instalar.sh           instalador único
+metodo/                              fuente de roles, comandos, skills y plantillas
+scripts/adaptadores/                  perfiles de OpenCode, Claude Code y Codex
+scripts/generar-versiones.py          generador de los tres clientes
+opencode/ · claude/ · codex/          versiones distribuidas
+.claude-plugin/                      marketplace de Claude Code
 ```
 
-**Para contribuir**: edita los agentes, comandos y skills en `opencode/` y ejecuta
-`python scripts/generar-versiones.py` para que Claude Code y Codex reciban el cambio.
-Los instaladores, la barra de estado y los README de cada carpeta se editan a mano.
+Para contribuir, edita [la fuente del método](metodo/README.md) y ejecuta estos
+comandos desde la raíz con Python 3.11 o posterior.
+
+```sh
+python scripts/generar-versiones.py
+python scripts/generar-versiones.py --check
+python -B -m unittest discover -s tests
+```
+
+Las salidas generadas están listadas en el
+[inventario de artefactos](scripts/artefactos-generados.json). Los instaladores,
+manifiestos, README, tema, plugins y barra de estado se editan a mano. Los
+[adaptadores](docs/ADR-001-metodo-adaptadores.md) describen las capacidades y
+límites de cada cliente.
 
 Hecho por el equipo de **SPICENODE** (Proyecto Intermodular, 2026).

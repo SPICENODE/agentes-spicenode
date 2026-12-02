@@ -3,16 +3,16 @@ description: Implementa una tarea acotada con el prompt de su módulo y ciclo pr
 mode: subagent
 color: "#2bc0aa"
 permissions:
-  - action: bash
+  - action: shell
     resource: "git push*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git reset --hard*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git clean -f*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git checkout -- *"
     effect: deny
 ---
