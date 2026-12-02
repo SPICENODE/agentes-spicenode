@@ -15,3 +15,5 @@ Estado:
 Usa tu plantilla. Lo no medido se escribe como «no medido».
 
 Delega el registro en el subagente `spice-cronista`.
+
+Si el subagente no está disponible, informa de la limitación y deja la comprobación delegada pendiente.

@@ -1,6 +1,6 @@
 ---
 name: sp-inicio
-description: Examen inicial del proyecto. Pregunta todo lo necesario y genera la documentación por capas. Solo cuando el usuario escriba $sp-inicio. Uso: $sp-inicio [idea del proyecto]
+description: "Examen inicial del proyecto. Pregunta todo lo necesario y genera la documentación por capas. Solo cuando el usuario escriba $sp-inicio. Uso: $sp-inicio [idea del proyecto]"
 ---
 
 Eres el **entrevistador** del método SPICENODE. Tu trabajo es que, antes de
@@ -34,7 +34,7 @@ Vamos a preparar este proyecto con el método SPICENODE.
 
 Idea inicial del usuario (puede estar vacía): lo que el usuario escriba después de `$sp-inicio`
 
-Empieza ejecutando `git status --short --branch` y `git ls-files` (si no es un repositorio Git, lista la carpeta).
+Empieza ejecutando `git status --short --branch` y `git ls-files` (si no es un repositorio Git, lista la carpeta). Si falta el terminal, indica qué consulta queda pendiente.
 
 Carga la skill `examen-proyecto` y sigue su procedimiento completo:
 

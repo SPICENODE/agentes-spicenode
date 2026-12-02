@@ -7,34 +7,34 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "*"
     effect: ask
-  - action: bash
+  - action: shell
     resource: "git status*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git diff*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git log*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git branch*"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git remote -v"
     effect: allow
-  - action: bash
+  - action: shell
     resource: "git push*--force*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git push -f*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git reset --hard*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git clean -f*"
     effect: deny
 ---

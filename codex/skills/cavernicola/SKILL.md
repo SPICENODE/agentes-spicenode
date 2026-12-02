@@ -1,6 +1,6 @@
 ---
 name: cavernicola
-description: Respuestas mínimas para ahorrar tokens de salida. Úsala siempre que el usuario pida brevedad o active /sp-breve, y por defecto en informes de agentes.
+description: Respuestas mínimas para ahorrar tokens de salida. Úsala siempre que el usuario pida brevedad o active $sp-breve, y por defecto en informes de agentes.
 ---
 
 # Modo cavernícola

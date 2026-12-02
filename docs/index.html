@@ -173,7 +173,7 @@ footer{border-top:1px solid var(--border);padding-top:24px;color:var(--subtle);f
   <div class="cards">
     <div class="card"><span class="k">Examen</span><h3>La IA conoce tu proyecto</h3><p><code>/sp-inicio</code> pregunta en 10 bloques y genera <code>AGENTS.md</code>, backlog, ADR y prompts.</p></div>
     <div class="card"><span class="k">Capas</span><h3>Solo el contexto necesario</h3><p>Se carga <code>AGENTS.md</code> y la tarea, no el repositorio entero.</p></div>
-    <div class="card"><span class="k">Subagentes</span><h3>Cada uno a lo suyo</h3><p>Explorar, implementar, revisar, Git y registro, con permisos acotados.</p></div>
+    <div class="card"><span class="k">Subagentes</span><h3>Cada uno a lo suyo</h3><p>Exploración, implementación, revisión, Git y registro con funciones definidas.</p></div>
     <div class="card"><span class="k">Relevo</span><h3>Nunca a medias</h3><p>Si se acaba el presupuesto, cierra lo empezado y deja el siguiente paso escrito.</p></div>
   </div>
 </section>
@@ -253,14 +253,15 @@ docs/AI_LOG.md · docs/RELEVO.md</pre></div>
 
 <section id="agentes" class="reveal">
   <div class="eyebrow">05 · Subagentes</div>
-  <h2>Un equipo con permisos acotados.</h2>
+  <h2>Un equipo con funciones definidas.</h2>
   <div class="cards">
-    <div class="card"><span class="k">spice-explorador</span><h3>Localiza</h3><p>Devuelve <code>ruta:línea</code>, nunca archivos enteros. Solo lectura.</p></div>
-    <div class="card"><span class="k">spice-implementador</span><h3>Implementa</h3><p>Prompt del módulo y ciclo prueba → código → prueba. No hace push.</p></div>
-    <div class="card"><span class="k">spice-revisor</span><h3>Revisa</h3><p>Severidades fijas y veredicto READY o CHANGES_REQUESTED. No edita.</p></div>
-    <div class="card"><span class="k">spice-git</span><h3>Publica</h3><p>Ramas, commits y PR con informe fijo. Sin force push ni reset --hard.</p></div>
+    <div class="card"><span class="k">spice-explorador</span><h3>Localiza</h3><p>Devuelve referencias <code>ruta:línea</code>.</p></div>
+    <div class="card"><span class="k">spice-implementador</span><h3>Implementa</h3><p>Prompt del módulo y ciclo prueba → código → prueba.</p></div>
+    <div class="card"><span class="k">spice-revisor</span><h3>Revisa</h3><p>Severidades fijas y veredicto READY o CHANGES_REQUESTED.</p></div>
+    <div class="card"><span class="k">spice-git</span><h3>Publica</h3><p>Ramas, commits y PR con informe fijo y autorización antes de publicar.</p></div>
     <div class="card"><span class="k">spice-cronista</span><h3>Registra</h3><p>Entrada en <code>AI_LOG</code> solo con datos verificados.</p></div>
   </div>
+  <p>OpenCode y Claude Code reciben controles de herramientas propios de cada cliente. En Codex, la configuración del cliente determina el sandbox y las aprobaciones. Cada rol sigue las pautas del método.</p>
   <p style="margin-top:16px">En OpenCode hay además dos agentes principales: <code>spice</code> (el que trabaja por capas) y <code>spice-entrevistador</code> (el examen). En Claude Code, <code>spice</code> es el estilo de salida SPICENODE; en Codex, las reglas del método en <code>AGENTS.md</code>.</p>
 </section>
 
@@ -383,14 +384,17 @@ sh ./instalar.sh --global --desinstalar   <span class="c"># quitarlo de todas y 
 <section id="contribuir" class="reveal">
   <div class="eyebrow">12 · Contribuir</div>
   <h2>Una sola fuente.</h2>
-  <p>Los agentes, comandos y skills se editan en <code>opencode/</code>. Después, un script regenera las versiones de Claude Code y Codex:</p>
-  <div class="code"><pre>python scripts/generar-versiones.py</pre><button class="copy">Copiar</button></div>
-  <div class="code"><pre>instalar.ps1 · instalar.sh     <span class="c">instalador único</span>
-opencode/                      <span class="c">versión OpenCode — fuente del método</span>
-claude/                        <span class="c">versión Claude Code (incluye el plugin)</span>
-codex/                         <span class="c">versión Codex</span>
-docs/                          <span class="c">esta web</span>
-scripts/generar-versiones.py   <span class="c">regenera claude/ y codex/</span></pre></div>
+  <p>Los roles, comandos, skills y plantillas se editan en <code>metodo/</code>.
+  Los adaptadores generan los artefactos de OpenCode, Claude Code y Codex.</p>
+  <div class="code"><pre>python scripts/generar-versiones.py
+python scripts/generar-versiones.py --check</pre><button class="copy">Copiar</button></div>
+  <div class="code"><pre>instalar.ps1 · instalar.sh           <span class="c">instalador único</span>
+metodo/                              <span class="c">fuente común</span>
+scripts/adaptadores/                  <span class="c">perfiles de cliente</span>
+opencode/ · claude/ · codex/          <span class="c">versiones distribuidas</span>
+.claude-plugin/                      <span class="c">marketplace de Claude Code</span>
+scripts/generar-versiones.py          <span class="c">regenera las tres versiones</span></pre></div>
+  <p><a href="https://github.com/SPICENODE/agentes-spicenode/blob/main/docs/ADR-001-metodo-adaptadores.md">Decisión de arquitectura y capacidades por cliente</a>.</p>
 </section>
 
 <footer>Hecho por el equipo de <b style="color:var(--text)">SPICENODE</b> · Proyecto Intermodular 2026 · <a href="https://github.com/SPICENODE/agentes-spicenode">github.com/SPICENODE/agentes-spicenode</a></footer>

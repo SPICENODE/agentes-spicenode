@@ -1,6 +1,6 @@
 ---
 name: examen-proyecto
-description: Examen exhaustivo de un proyecto nuevo o existente para generar la documentación por capas del método SPICENODE. Úsala con /sp-inicio o cuando el proyecto no tenga AGENTS.md.
+description: Examen exhaustivo de un proyecto nuevo o existente para generar la documentación por capas del método SPICENODE. Úsala con $sp-inicio o cuando el proyecto no tenga AGENTS.md.
 ---
 
 # Examen de proyecto

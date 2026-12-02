@@ -15,7 +15,7 @@ examen de 15 minutos evita semanas de tokens gastados en explorar, suponer y reh
    y estructura de carpetas. Anota lo que ya sabes para no preguntarlo.
 2. **Examen por bloques.** Recorre los bloques de `references/preguntas.md` en orden.
    - Usa la herramienta de preguntas: 3–6 preguntas por ronda, con opciones cuando
-     haya respuestas típicas y siempre con opción libre.
+     haya respuestas típicas y siempre con opción libre. Si no está disponible, envía un único mensaje con las preguntas numeradas por ronda.
    - Salta lo que ya sabes por la lectura previa o lo que no aplica.
    - Profundiza donde haya dudas: una respuesta vaga se repregunta con opciones.
    - Si el usuario no lo sabe, propone una opción razonable y márcala como

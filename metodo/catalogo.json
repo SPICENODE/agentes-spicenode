@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "roles": {
+    "spice-cronista": {
+      "descripcion": "Registra la sesión en docs/AI_LOG.md solo con datos verificados. Solo edita documentación.",
+      "funcion": "delegado"
+    },
+    "spice-entrevistador": {
+      "descripcion": "Hace el examen inicial del proyecto con preguntas por bloques y genera la documentación por capas que usarán el resto de agentes.",
+      "funcion": "entrevista"
+    },
+    "spice-explorador": {
+      "descripcion": "Localiza código y documentación. Devuelve rutas con número de línea, nunca archivos completos. Solo lectura.",
+      "funcion": "delegado"
+    },
+    "spice-git": {
+      "descripcion": "Gestiona ramas, commits y pull requests con un flujo y un informe fijos. No edita código.",
+      "funcion": "delegado"
+    },
+    "spice-implementador": {
+      "descripcion": "Implementa una tarea acotada con el prompt de su módulo y ciclo prueba → código → prueba.",
+      "funcion": "delegado"
+    },
+    "spice-revisor": {
+      "descripcion": "Revisa el diff con severidades fijas y concluye READY o CHANGES_REQUESTED. No modifica archivos.",
+      "funcion": "delegado"
+    },
+    "spice": {
+      "descripcion": "Agente principal de SPICENODE. Trabaja por capas de contexto, delega en subagentes y vigila el presupuesto de tokens.",
+      "funcion": "principal"
+    }
+  },
+  "comandos": {
+    "sp-breve": {
+      "descripcion": "Activa el modo cavernícola para el resto de la sesión (respuestas mínimas). Uso {{comando:sp-breve}} [lite|normal|ultra|off]",
+      "rol": "spice",
+      "uso": "[lite|normal|ultra|off]"
+    },
+    "sp-buscar": {
+      "descripcion": "Localiza algo en el proyecto y devuelve rutas con línea, sin volcar archivos.",
+      "rol": "spice-explorador",
+      "uso": "<qué buscar>"
+    },
+    "sp-inicio": {
+      "descripcion": "Examen inicial del proyecto. Pregunta todo lo necesario y genera la documentación por capas.",
+      "rol": "spice-entrevistador",
+      "uso": "[idea del proyecto]"
+    },
+    "sp-pr": {
+      "descripcion": "Prepara rama, commits y pull request siguiendo el flujo de Git del proyecto.",
+      "rol": "spice-git",
+      "uso": "[#issue o descripción]"
+    },
+    "sp-registro": {
+      "descripcion": "Añade la entrada de esta sesión a docs/AI_LOG.md con datos verificados.",
+      "rol": "spice-cronista",
+      "uso": "[notas]"
+    },
+    "sp-relevo": {
+      "descripcion": "Cierra la sesión antes de quedarse sin tokens y deja el relevo escrito para continuar después.",
+      "rol": "spice",
+      "uso": "[motivo]"
+    },
+    "sp-retomar": {
+      "descripcion": "Retoma el trabajo desde docs/RELEVO.md sin redescubrir el proyecto.",
+      "rol": "spice",
+      "uso": "[notas]"
+    },
+    "sp-revisar": {
+      "descripcion": "Revisa los cambios actuales con severidades fijas y veredicto.",
+      "rol": "spice-revisor",
+      "uso": "[contexto]"
+    },
+    "sp-tarea": {
+      "descripcion": "Trabaja una tarea del backlog cargando solo el contexto que necesita.",
+      "rol": "spice",
+      "uso": "SP-xx"
+    }
+  },
+  "skills": {
+    "cavernicola": {
+      "descripcion": "Respuestas mínimas para ahorrar tokens de salida. Úsala siempre que el usuario pida brevedad o active {{comando:sp-breve}}, y por defecto en informes de agentes.",
+      "referencias": []
+    },
+    "contexto-por-capas": {
+      "descripcion": "Cómo cargar solo el contexto que necesita una tarea en un proyecto con el método SPICENODE (AGENTS.md, todo/, prompts/, ADR). Úsala al empezar cualquier tarea.",
+      "referencias": []
+    },
+    "examen-proyecto": {
+      "descripcion": "Examen exhaustivo de un proyecto nuevo o existente para generar la documentación por capas del método SPICENODE. Úsala con {{comando:sp-inicio}} o cuando el proyecto no tenga AGENTS.md.",
+      "referencias": [
+        "references/plantillas/00-contexto.md",
+        "references/plantillas/ADR-000.md",
+        "references/plantillas/AI_LOG.md",
+        "references/plantillas/ARCHITECTURE.md",
+        "references/plantillas/BACKLOG.md",
+        "references/plantillas/CONTEXT.md",
+        "references/plantillas/GIT_WORKFLOW.md",
+        "references/plantillas/RELEVO.md",
+        "references/plantillas/instrucciones.md",
+        "references/plantillas/prompt-modulo.md",
+        "references/preguntas.md"
+      ]
+    },
+    "fragmentacion": {
+      "descripcion": "Partir el trabajo en fragmentos que caben en el presupuesto de tokens y dejar el relevo escrito antes de agotarlo. Úsala al planificar una tarea y cuando el presupuesto baje.",
+      "referencias": []
+    }
+  }
+}

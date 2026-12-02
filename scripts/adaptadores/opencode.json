@@ -1,0 +1,260 @@
+{
+  "version_probada": null,
+  "estado_verificacion": "sin prueba en cliente",
+  "capacidades": {
+    "invocacion": "nativa",
+    "delegacion": "nativa",
+    "argumentos": "nativa",
+    "preguntas": "nativa con alternativa conversacional",
+    "consultas": "expansion nativa",
+    "permisos": "configuracion nativa; aplicacion no verificada"
+  },
+  "roles": {
+    "spice-cronista": {
+      "mode": "subagent",
+      "color": "#78716c",
+      "steps": 15,
+      "permissions": [
+        [
+          "shell",
+          "*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git log*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git status*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git diff --stat*",
+          "allow"
+        ]
+      ]
+    },
+    "spice-entrevistador": {
+      "mode": "all",
+      "color": "#ff8391"
+    },
+    "spice-explorador": {
+      "mode": "subagent",
+      "color": "#5b93ea",
+      "steps": 25,
+      "permissions": [
+        [
+          "edit",
+          "*",
+          "deny"
+        ],
+        [
+          "shell",
+          "*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git log*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git status*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git diff*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git ls-files*",
+          "allow"
+        ]
+      ]
+    },
+    "spice-git": {
+      "mode": "subagent",
+      "color": "#9b82f0",
+      "steps": 30,
+      "permissions": [
+        [
+          "edit",
+          "*",
+          "deny"
+        ],
+        [
+          "shell",
+          "*",
+          "ask"
+        ],
+        [
+          "shell",
+          "git status*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git diff*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git log*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git branch*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git remote -v",
+          "allow"
+        ],
+        [
+          "shell",
+          "git push*--force*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git push -f*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git reset --hard*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git clean -f*",
+          "deny"
+        ]
+      ]
+    },
+    "spice-implementador": {
+      "mode": "subagent",
+      "color": "#2bc0aa",
+      "permissions": [
+        [
+          "shell",
+          "git push*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git reset --hard*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git clean -f*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git checkout -- *",
+          "deny"
+        ]
+      ]
+    },
+    "spice-revisor": {
+      "mode": "subagent",
+      "color": "#f0b03a",
+      "steps": 30,
+      "permissions": [
+        [
+          "edit",
+          "*",
+          "deny"
+        ],
+        [
+          "shell",
+          "*",
+          "ask"
+        ],
+        [
+          "shell",
+          "git diff*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git log*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git status*",
+          "allow"
+        ],
+        [
+          "shell",
+          "git show*",
+          "allow"
+        ]
+      ]
+    },
+    "spice": {
+      "mode": "primary",
+      "color": "#e5394f",
+      "permissions": [
+        [
+          "shell",
+          "git push*--force*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git push -f*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git reset --hard*",
+          "deny"
+        ],
+        [
+          "shell",
+          "git clean -f*",
+          "deny"
+        ]
+      ]
+    }
+  },
+  "comandos": {
+    "sp-breve": {
+      "subagent": false,
+      "argumentos": "primero"
+    },
+    "sp-inicio": {
+      "subagent": false
+    },
+    "sp-pr": {
+      "subagent": false
+    },
+    "sp-relevo": {
+      "subagent": false
+    },
+    "sp-retomar": {
+      "subagent": false
+    },
+    "sp-tarea": {
+      "subagent": false
+    }
+  },
+  "nombres_skills": {
+    "cavernicola": "Modo cavernícola",
+    "contexto-por-capas": "Contexto por capas",
+    "examen-proyecto": "Examen de proyecto",
+    "fragmentacion": "Fragmentación del trabajo"
+  }
+}

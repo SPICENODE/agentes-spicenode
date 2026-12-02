@@ -12,3 +12,5 @@ Resumen del diff:
 Lee solo los archivos del diff que necesites y responde con tu formato fijo.
 
 Delega la revisión en el subagente `spice-revisor` y devuelve su informe tal cual.
+
+Si el subagente no está disponible, informa de la limitación y deja la comprobación delegada pendiente.

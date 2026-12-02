@@ -1,0 +1,13 @@
+{
+  "version_probada": null,
+  "estado_verificacion": "sin prueba en cliente",
+  "capacidades": {
+    "invocacion": "nativa",
+    "delegacion": "nativa",
+    "argumentos": "conversacional",
+    "preguntas": "conversacional",
+    "consultas": "instrucciones",
+    "permisos": "sin configuracion equivalente por rol",
+    "invocacion_explicita": "politica nativa"
+  }
+}

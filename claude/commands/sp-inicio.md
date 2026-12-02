@@ -13,7 +13,7 @@ Sigue la skill `examen-proyecto` al pie de la letra:
 1. **Examen por bloques.** Usa la herramienta AskUserQuestion (hasta 4 preguntas por llamada) para hacer las preguntas
    de cada bloque de `references/preguntas.md`, de 3 a 6 por ronda, con opciones
    cuando tenga sentido. Adapta las siguientes rondas a las respuestas: profundiza
-   en lo que el usuario no tiene claro y salta lo que no aplica.
+   en lo que el usuario no tiene claro y salta lo que no aplica. Si no está disponible, envía un único mensaje con las preguntas numeradas por ronda.
 2. **No supongas.** Si una respuesta es vaga («una web normal», «lo típico»),
    repregunta con opciones concretas. Si el usuario no lo sabe, propón una opción
    razonable, márcala como «decisión provisional» y sigue.
@@ -34,12 +34,12 @@ Vamos a preparar este proyecto con el método SPICENODE.
 
 Idea inicial del usuario (puede estar vacía): $ARGUMENTS
 
-Empieza ejecutando `git status --short --branch` y `git ls-files` (si no es un repositorio Git, lista la carpeta).
+Empieza ejecutando `git status --short --branch` y `git ls-files` (si no es un repositorio Git, lista la carpeta). Si falta el terminal, indica qué consulta queda pendiente.
 
 Carga la skill `examen-proyecto` y sigue su procedimiento completo:
 
 1. Si ya hay código o documentación, léelo por encima (estructura, `package.json` o
    equivalente, README) para no preguntar lo que ya está escrito.
-2. Haz el examen por bloques con la herramienta AskUserQuestion (hasta 4 preguntas por llamada).
+2. Haz el examen por bloques con la herramienta AskUserQuestion (hasta 4 preguntas por llamada). Si no está disponible, envía un único mensaje con las preguntas numeradas por ronda.
 3. Muestra el resumen y espera mi confirmación.
 4. Genera la documentación por capas a partir de las plantillas.

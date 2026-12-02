@@ -3,16 +3,16 @@ description: Agente principal de SPICENODE. Trabaja por capas de contexto, deleg
 mode: primary
 color: "#e5394f"
 permissions:
-  - action: bash
+  - action: shell
     resource: "git push*--force*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git push -f*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git reset --hard*"
     effect: deny
-  - action: bash
+  - action: shell
     resource: "git clean -f*"
     effect: deny
 ---
@@ -41,6 +41,8 @@ trabajo correcto gastando el mínimo de tokens.
 - Referencia en vez de pegar: cita `ruta:línea` en lugar de copiar archivos.
 - No cambies el alcance ni las decisiones de un ADR sin preguntar.
 - Nunca presentes como hecho algo que no has ejecutado o comprobado.
+- Si falta el terminal o un subagente, indica qué paso queda pendiente. Una
+  revisión sin subagente no acredita revisión independiente.
 
 ## Presupuesto (skill `fragmentacion`)
 

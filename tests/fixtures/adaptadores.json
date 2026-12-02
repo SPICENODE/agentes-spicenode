@@ -1,0 +1,68 @@
+{
+  "opencode": {
+    "commands/sp-inicio.md": [
+      "agent: spice-entrevistador",
+      "subagent: false",
+      "!`git ls-files`",
+      "$ARGUMENTS",
+      "envía un único mensaje con las preguntas numeradas"
+    ],
+    "agents/spice-revisor.md": [
+      "permissions:\n  - action: edit\n    resource: \"*\"\n    effect: deny",
+      "resource: \"git diff*\"\n    effect: allow",
+      "  - action: shell\n    resource: \"git diff*\"\n    effect: allow"
+    ],
+    "commands/sp-breve.md": [
+      "«$1»",
+      "«/sp-breve off»"
+    ],
+    "skills/examen-proyecto/SKILL.md": [
+      "`AGENTS.md`          | `AGENTS.md`"
+    ]
+  },
+  "claude": {
+    "commands/sp-inicio.md": [
+      "AskUserQuestion (hasta 4 preguntas por llamada)",
+      "envía un único mensaje con las preguntas numeradas"
+    ],
+    "commands/sp-revisar.md": [
+      "allowed-tools: Bash(git diff:*)",
+      "!`git diff --stat HEAD`",
+      "Delega la revisión en el subagente `spice-revisor`"
+    ],
+    "agents/spice-revisor.md": [
+      "tools: Read, Grep, Glob, Bash",
+      "model: inherit"
+    ],
+    "skills/examen-proyecto/references/plantillas/CLAUDE.plantilla.md": [
+      "\n@AGENTS.md\n"
+    ],
+    "output-styles/spicenode.md": [
+      "description: \"Método SPICENODE:",
+      "keep-coding-instructions: true"
+    ]
+  },
+  "codex": {
+    "skills/sp-revisar/SKILL.md": [
+      "Solo cuando el usuario escriba $sp-revisar",
+      "Ejecuta `git diff --stat HEAD` y usa su salida.",
+      "Delega la revisión en el subagente `spice-revisor`",
+      "Si falta el terminal, indica qué consulta queda pendiente.",
+      "Si el subagente no está disponible, informa de la limitación"
+    ],
+    "skills/sp-revisar/agents/openai.yaml": [
+      "policy:\n  allow_implicit_invocation: false\n"
+    ],
+    "skills/examen-proyecto/SKILL.md": [
+      "Úsala con $sp-inicio",
+      "un único mensaje con las preguntas numeradas",
+      "`AGENTS.plantilla.md` | `AGENTS.md`"
+    ],
+    "AGENTS.spicenode.md": [
+      "<!-- spicenode:inicio -->\n## Método SPICENODE",
+      "`$sp-inicio`",
+      "<!-- spicenode:fin -->",
+      "revisión sin subagente no acredita revisión independiente"
+    ]
+  }
+}
