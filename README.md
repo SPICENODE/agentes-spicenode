@@ -133,11 +133,18 @@ En Claude Code también puedes instalarlo como plugin:
 `/plugin marketplace add SPICENODE/agentes-spicenode` y
 `/plugin install spicenode@spicenode`.
 
+## Configuración por proyecto y cliente
+
+Consulta la [guía de configuración](config/README.md) para ajustar agentes,
+modelos, flujos, idioma y detalle. El resolutor muestra los valores efectivos
+y su procedencia y admite restricciones suministradas por el invocador.
+
 ## Estructura del repositorio
 
 ```
 instalar.ps1 · instalar.sh           instalador único
 metodo/                              fuente de roles, comandos, skills y plantillas
+config/                              esquema, valores base y ejemplos de configuración
 scripts/adaptadores/                  perfiles de OpenCode, Claude Code y Codex
 scripts/generar-versiones.py          generador de los tres clientes
 opencode/ · claude/ · codex/          versiones distribuidas

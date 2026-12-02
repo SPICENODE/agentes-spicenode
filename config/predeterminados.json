@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tipo": "preferencias",
+  "comun": {
+    "idioma": "es",
+    "detalle": "normal",
+    "politicas": {
+      "terminal": true,
+      "delegacion": true,
+      "publicacion": false
+    }
+  }
+}

@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuración SPICENODE v1",
+  "description": "Documentos JSON de preferencias o de política. El resolutor también valida la pertenencia al catálogo, el ámbito del archivo y las reglas de precedencia.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/documentoPreferencias"
+    },
+    {
+      "$ref": "#/$defs/documentoPolitica"
+    }
+  ],
+  "$defs": {
+    "documentoPreferencias": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "tipo": {
+          "const": "preferencias"
+        },
+        "comun": {
+          "$ref": "#/$defs/preferencias"
+        },
+        "clientes": {
+          "type": "object",
+          "properties": {
+            "opencode": {
+              "$ref": "#/$defs/preferencias"
+            },
+            "claude": {
+              "$ref": "#/$defs/preferencias"
+            },
+            "codex": {
+              "$ref": "#/$defs/preferencias"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "tipo"
+      ]
+    },
+    "documentoPolitica": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "tipo": {
+          "const": "politica"
+        },
+        "comun": {
+          "$ref": "#/$defs/politica"
+        },
+        "clientes": {
+          "type": "object",
+          "properties": {
+            "opencode": {
+              "$ref": "#/$defs/politica"
+            },
+            "claude": {
+              "$ref": "#/$defs/politica"
+            },
+            "codex": {
+              "$ref": "#/$defs/politica"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "tipo"
+      ]
+    },
+    "identificador": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "credencial": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tipo": {
+              "const": "env"
+            },
+            "nombre": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Z_][A-Z0-9_]*(?![\\s\\S])"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "nombre"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tipo": {
+              "const": "keychain"
+            },
+            "nombre": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "tipo",
+            "nombre"
+          ]
+        }
+      ]
+    },
+    "modelo": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "proveedor": {
+              "$ref": "#/$defs/identificador"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*(?![\\s\\S])"
+            },
+            "credencial": {
+              "$ref": "#/$defs/credencial"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "proveedor",
+            "id"
+          ]
+        }
+      ]
+    },
+    "preferencias": {
+      "type": "object",
+      "properties": {
+        "idioma": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?(?![\\s\\S])"
+        },
+        "detalle": {
+          "enum": [
+            "lite",
+            "normal",
+            "ultra",
+            "off"
+          ]
+        },
+        "agentes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identificador"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "activo": {
+                "type": "boolean"
+              },
+              "modelo": {
+                "$ref": "#/$defs/modelo"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "flujos": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identificador"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "politicas": {
+          "type": "object",
+          "properties": {
+            "terminal": {
+              "type": "boolean"
+            },
+            "delegacion": {
+              "type": "boolean"
+            },
+            "publicacion": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "politica": {
+      "type": "object",
+      "properties": {
+        "acciones": {
+          "type": "object",
+          "properties": {
+            "terminal": {
+              "type": "boolean"
+            },
+            "delegacion": {
+              "type": "boolean"
+            },
+            "publicacion": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agentes_permitidos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identificador"
+          },
+          "uniqueItems": true
+        },
+        "flujos_permitidos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identificador"
+          },
+          "uniqueItems": true
+        },
+        "proveedores_permitidos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identificador"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
