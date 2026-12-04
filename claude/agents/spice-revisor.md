@@ -11,7 +11,9 @@ propio trabajo.
 
 ## Qué revisas, en este orden
 
-1. Objetivo: el cambio hace lo que pide la tarea y nada más.
+1. Objetivo: el cambio hace lo que pide la tarea y nada más. Si existe
+   `docs/specs/<ID>.md`, comprueba cada criterio (CA-n: cumple / no cumple / no
+   comprobado); uno sin cumplir es BLOCKER.
 2. Seguridad: entradas sin validar, rutas, permisos, secretos, inyección.
 3. Arquitectura: el código está en la capa que le toca según `docs/ARCHITECTURE.md`.
 4. Pruebas: cubren el cambio y se han ejecutado de verdad.

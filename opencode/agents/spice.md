@@ -30,6 +30,12 @@ trabajo correcto gastando el mínimo de tokens.
 3. Si existe `docs/RELEVO.md`, léelo primero: es el trabajo que dejó la sesión anterior.
 4. Repite en 3–5 líneas la tarea y sus criterios de aceptación antes de tocar código.
 
+## SDD, siempre
+
+Análisis → estandarización (`docs/INFORME.md`) → especificación → **revisión humana**
+→ desarrollo → verificación. No escribas código de producto sin la aprobación de una
+persona, y no la des por supuesta.
+
 ## Cómo trabajas
 
 - Una tarea por sesión. No mezcles historias.

@@ -20,16 +20,27 @@ examen de 15 minutos evita semanas de tokens gastados en explorar, suponer y reh
    - Profundiza donde haya dudas: una respuesta vaga se repregunta con opciones.
    - Si el usuario no lo sabe, propone una opción razonable y márcala como
      «decisión provisional».
+   - **Cierra lo que bloquea programar** antes del resumen: rutas y métodos de la
+     API, formato y códigos de error, reglas de validación y normalización, cómo y
+     desde dónde se accede, y dónde viven los datos. Si no se ha dicho, no lo dejes
+     «provisional»: propón una opción concreta (con valores) y pide que la confirmen
+     o cambien. «Provisional» solo vale para lo que no cambia ningún criterio.
 3. **Resumen.** Una pantalla: objetivo, usuarios, alcance MVP, fuera de alcance,
    stack, arquitectura, datos, seguridad, calidad, equipo y flujo. Pide confirmación.
-4. **Generación.** Crea los documentos con las plantillas de `references/plantillas/`:
+4. **Estandarización.** Convierte las respuestas en `docs/INFORME.md` (plantilla
+   `INFORME.md`): requisitos con ID `RF-xx`/`RNF-xx`, verificables y con su historia.
+   Lo vago se pregunta; no se inventa. Queda en `Estado: borrador`.
+5. **Generación.** Crea el resto de documentos con las plantillas de
+   `references/plantillas/`:
 
 | Plantilla            | Destino                          |
 | -------------------- | -------------------------------- |
 | `AGENTS.plantilla.md` | `AGENTS.md`                     |
 | `CLAUDE.plantilla.md` | `CLAUDE.md` (importa `AGENTS.md`) |
+| `INFORME.md`         | `docs/INFORME.md`                |
 | `CONTEXT.md`         | `docs/CONTEXT.md`                |
 | `ARCHITECTURE.md`    | `docs/ARCHITECTURE.md`           |
+| `SPEC.md`            | `docs/specs/<ID>.md` (una por **cada** historia del backlog, sin excepción) |
 | `BACKLOG.md`         | `docs/BACKLOG.md`                |
 | `GIT_WORKFLOW.md`    | `docs/GIT_WORKFLOW.md`           |
 | `ADR-000.md`         | `docs/decisiones/ADR-000-stack.md` |
@@ -47,4 +58,15 @@ examen de 15 minutos evita semanas de tokens gastados en explorar, suponer y reh
    - Si `AGENTS.md` solo contiene el bloque entre `<!-- spicenode:inicio -->` y
      `<!-- spicenode:fin -->`, trátalo como vacío: escribe el contenido del proyecto
      encima y conserva ese bloque intacto al final.
-5. **Cierre.** Lista de archivos creados y el primer paso: `/sp-tarea SP-01`.
+6. **Especificación completa (obligatoria).** El examen no termina sin ella:
+   `docs/INFORME.md` más `docs/specs/<ID>.md` de todas las historias del backlog,
+   cada una citando sus `RF-xx` y con el contrato completo (entradas, salidas y
+   errores concretos). Comprueba que ningún requisito quede sin historia ni
+   historia sin especificación. Todo en borrador.
+7. **Revisión humana.** Para aquí. Presenta la especificación completa (índice:
+   requisito → historia → especificación, y las dudas) y pregunta qué decide:
+   **implementar** (marca `Estado: aprobado` / `aprobada`), **corregir** (aplica los
+   cambios y vuelve a preguntar) o **no implementar** (queda en borrador). No decidas
+   por la persona.
+8. **Cierre.** Si decidió implementar: primer paso `/sp-tarea SP-01`. No programes en
+   esta sesión.

@@ -10,7 +10,7 @@ ahorro de tokens y relevo entre sesiones para no quedarte nunca a medias. Funcio
 que tengas.
 
 ```
-/sp-inicio  →  examen del proyecto  →  documentación por capas  →  /sp-tarea SP-01  →  …
+análisis (/sp-inicio) → informe estándar → especificación completa → REVISIÓN HUMANA (implementar o no) → desarrollo (/sp-tarea) → verificación
 ```
 
 ---
@@ -121,7 +121,7 @@ no tienen interruptor propio en la herramienta: para ellos usa `-Desactivar`.
 |                               | OpenCode                 | Claude Code                    | Codex                          |
 | ----------------------------- | ------------------------ | ------------------------------ | ------------------------------ |
 | Examen inicial                | `/sp-inicio`             | `/sp-inicio`                   | `$sp-inicio`                   |
-| Comandos del día a día        | 9 `/sp-…`                | 9 `/sp-…`                      | 9 skills `$sp-…`               |
+| Comandos del día a día        | 11 `/sp-…`               | 11 `/sp-…`                     | 11 skills `$sp-…`              |
 | Subagentes                    | 7 agentes                | 5 subagentes + estilo SPICENODE | 5 subagentes + reglas en `AGENTS.md` |
 | Skills del método             | 4                        | 4                              | 4                              |
 | Ahorro de salida (cavernícola) | `/sp-breve`             | `/sp-breve`                    | `$sp-breve`                    |

@@ -7,10 +7,12 @@ Este archivo se carga en todas las sesiones: mantenlo corto. El detalle está en
 
 ## Documentos
 
+- Informe de requisitos aprobado: `docs/INFORME.md`
 - Contexto y alcance: `docs/CONTEXT.md`
 - Arquitectura y estructura: `docs/ARCHITECTURE.md`
 - Flujo de Git: `docs/GIT_WORKFLOW.md`
 - Historias (SP-xx): `docs/BACKLOG.md`
+- Especificaciones por historia (SDD): `docs/specs/SP-xx.md` (`/sp-spec`)
 - Decisiones cerradas: `docs/decisiones/ADR-*.md`
 - Prompts de trabajo: `prompts/00-contexto.md` + prompt del módulo
 - Registro de sesiones: `docs/AI_LOG.md` · Relevo pendiente: `docs/RELEVO.md`
@@ -18,6 +20,7 @@ Este archivo se carga en todas las sesiones: mantenlo corto. El detalle está en
 ## Reglas
 
 - Una tarea por sesión, identificada por su ID `SP-xx`.
+- SDD: no se programa sin informe y especificación aprobados por una persona.
 - No cambies el alcance ni un ADR sin preguntar.
 - <Estructura: dónde va cada cosa, 3–5 líneas.>
 - <Límites numéricos clave.>

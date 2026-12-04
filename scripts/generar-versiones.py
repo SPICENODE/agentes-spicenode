@@ -75,6 +75,8 @@ def copy_method_skills(dest_root: Path):
 # ---------------------------------------------------------------- comandos
 COMMANDS = {
     'sp-inicio': ('[idea del proyecto]', None),
+    'sp-spec': ('SP-xx', None),
+    'sp-rapida': ('SP-xx o tarea corta', None),
     'sp-tarea': ('SP-xx', None),
     'sp-buscar': ('<qué buscar>', None),
     'sp-revisar': ('[contexto]', 'Bash(git diff:*)'),

@@ -234,6 +234,8 @@ docs/AI_LOG.md · docs/RELEVO.md</pre></div>
   <div class="tabla"><table>
     <tr><th>OpenCode · Claude Code</th><th>Codex</th><th>Para qué</th></tr>
     <tr><td><code>/sp-inicio [idea]</code></td><td><code>$sp-inicio</code></td><td>Examen del proyecto y documentación por capas</td></tr>
+    <tr><td><code>/sp-spec SP-03</code></td><td><code>$sp-spec</code></td><td>Especificar la historia y aprobarla antes de programar (SDD)</td></tr>
+    <tr><td><code>/sp-rapida SP-03</code></td><td><code>$sp-rapida</code></td><td>Cambio sencillo de un lado, sin subagentes</td></tr>
     <tr><td><code>/sp-tarea SP-03</code></td><td><code>$sp-tarea</code></td><td>Trabajar una historia cargando solo su contexto</td></tr>
     <tr><td><code>/sp-buscar &lt;qué&gt;</code></td><td><code>$sp-buscar</code></td><td>Encontrar código: <code>ruta:línea</code>, sin volcar archivos</td></tr>
     <tr><td><code>/sp-revisar</code></td><td><code>$sp-revisar</code></td><td>Revisión del diff: BLOCKER / MAJOR / MINOR / NIT + veredicto</td></tr>
@@ -283,7 +285,7 @@ docs/AI_LOG.md · docs/RELEVO.md</pre></div>
   <div data-tool="opencode" class="on">
     <div class="tabla"><table>
       <tr><th>Pieza</th><th>Dónde se instala (global)</th></tr>
-      <tr><td>7 agentes · 9 comandos · 4 skills</td><td><code>~/.config/opencode/agents · commands · skills</code></td></tr>
+      <tr><td>7 agentes · 11 comandos · 4 skills</td><td><code>~/.config/opencode/agents · commands · skills</code></td></tr>
       <tr><td>Tema <code>spicenode</code> (claro y oscuro)</td><td><code>~/.config/opencode/themes/spicenode.json</code> · se cambia con <code>/themes</code></td></tr>
       <tr><td>Plugin de interfaz</td><td><code>~/.config/opencode/plugins/spicenode/</code> · marca en el pie, aviso al arrancar y entradas en Ctrl+P</td></tr>
     </table></div>
@@ -293,7 +295,7 @@ docs/AI_LOG.md · docs/RELEVO.md</pre></div>
   <div data-tool="claude">
     <div class="tabla"><table>
       <tr><th>Pieza</th><th>Dónde se instala (global)</th></tr>
-      <tr><td>5 subagentes · 9 comandos · 4 skills</td><td><code>~/.claude/agents · commands · skills</code></td></tr>
+      <tr><td>5 subagentes · 11 comandos · 4 skills</td><td><code>~/.claude/agents · commands · skills</code></td></tr>
       <tr><td>Estilo de salida SPICENODE</td><td><code>~/.claude/output-styles/</code> · se elige con <code>/output-style</code></td></tr>
       <tr><td>Barra de estado (con <code>-Ajustes</code>)</td><td><code>◆ SPICENODE · contexto 62% · relevo pendiente</code> — ámbar al 50 %, rojo al 75 %</td></tr>
     </table></div>
@@ -306,7 +308,7 @@ docs/AI_LOG.md · docs/RELEVO.md</pre></div>
   <div data-tool="codex">
     <div class="tabla"><table>
       <tr><th>Pieza</th><th>Dónde se instala (global)</th></tr>
-      <tr><td>13 skills (4 del método + 9 <code>$sp-…</code>)</td><td><code>~/.agents/skills/</code></td></tr>
+      <tr><td>15 skills (4 del método + 11 <code>$sp-…</code>)</td><td><code>~/.agents/skills/</code></td></tr>
       <tr><td>5 subagentes en TOML</td><td><code>~/.codex/agents/</code></td></tr>
       <tr><td>Reglas del método</td><td>Bloque delimitado en <code>~/.codex/AGENTS.md</code>; lo demás del archivo no se toca</td></tr>
     </table></div>

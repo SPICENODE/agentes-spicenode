@@ -20,4 +20,7 @@ Carga la skill `examen-proyecto` y sigue su procedimiento completo:
    equivalente, README) para no preguntar lo que ya está escrito.
 2. Haz el examen por bloques con la herramienta de preguntas.
 3. Muestra el resumen y espera mi confirmación.
-4. Genera la documentación por capas a partir de las plantillas.
+4. Estandariza lo pedido en `docs/INFORME.md` y genera la documentación por capas,
+   el backlog y la especificación de **todas** las historias. No es opcional.
+5. Enséñame la especificación completa y para: yo decido si se implementa, se corrige
+   o se descarta. Nada se programa sin mi aprobación explícita.

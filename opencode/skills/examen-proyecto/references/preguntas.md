@@ -55,6 +55,13 @@ para ofrecer en la herramienta de preguntas.
 5. ¿Qué no debe hacer nunca el sistema? (ej. ejecutar archivos subidos, guardar
    contraseñas en claro)
 
+## Contrato (obligatorio si hay API o formularios)
+
+1. Propón rutas, métodos y cuerpo de cada operación y pide confirmación.
+2. ¿Qué código y mensaje devuelve cada error? (propón 422 validación, 404 no existe, 409 duplicado)
+3. ¿Cómo se normaliza el texto? (recortar espacios, mayúsculas)
+4. ¿Desde qué dispositivos se accede y por qué red? ¿Dónde se guardan los datos?
+
 ## Bloque 7 · Seguridad y calidad
 
 1. Autenticación: ¿sesiones, JWT, cookies? ¿Roles?

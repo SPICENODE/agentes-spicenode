@@ -38,6 +38,8 @@ function estado(directorio: string): Estado {
 
 const CHULETA = [
   "/sp-inicio [idea]   Examen del proyecto y documentación por capas",
+  "/sp-spec SP-xx      Especificar una historia y aprobarla (SDD)",
+  "/sp-rapida SP-xx    Cambio sencillo, sin subagentes",
   "/sp-tarea SP-xx     Trabajar una historia con su contexto justo",
   "/sp-buscar <qué>    Localizar código (ruta:línea)",
   "/sp-revisar         Revisión del diff con veredicto",

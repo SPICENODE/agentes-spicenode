@@ -5,7 +5,7 @@
 > Guía de la versión para **OpenCode**. Para instalar el método en todas tus herramientas a la
 > vez (OpenCode, Claude Code y Codex), sigue el [README principal](../README.md).
 
-Siete agentes, nueve comandos, cuatro skills, un tema de colores y un plugin de
+Siete agentes, once comandos, cuatro skills, un tema de colores y un plugin de
 interfaz que hacen que la IA trabaje con poco
 contexto, pocas vueltas y sin dejarte tirado cuando se acaban los tokens. Lo
 construimos para nuestro proyecto intermodular y lo compartimos para que cualquier
@@ -91,7 +91,7 @@ Al terminar verás:
 
 ```
   SPICENODE instalado en ...
-  7 agentes | 9 comandos | 4 skills | tema | plugin de interfaz
+  7 agentes | 11 comandos | 4 skills | tema | plugin de interfaz
   Tema: spicenode activado en ...
 
   Siguiente paso: abre OpenCode en tu proyecto y escribe  /sp-inicio
@@ -141,11 +141,17 @@ Dedícale 15 minutos con calma: cuanto mejor sea el examen, menos tokens gastar�
 durante todo el proyecto. Subid estos archivos al repositorio para que todo el
 equipo (y su IA) trabaje con el mismo contexto.
 
+El examen termina siempre con la **especificación completa** (`docs/INFORME.md` y una
+por historia en `docs/specs/`). La revisas y decides si se implementa. Sin tu
+aprobación no se programa.
+
 ## El día a día
 
 | Comando                  | Para qué                                                         | Agente                |
 | ------------------------ | ---------------------------------------------------------------- | --------------------- |
 | `/sp-inicio [idea]`      | Examen del proyecto y documentación por capas                    | spice-entrevistador   |
+| `/sp-spec SP-03`         | Especificar la historia y aprobarla antes de programar (SDD)     | spice                 |
+| `/sp-rapida SP-03`       | Cambio sencillo de un lado, sin subagentes                       | spice                 |
 | `/sp-tarea SP-03`        | Trabajar una historia cargando solo su contexto                  | spice                 |
 | `/sp-buscar <qué>`       | Encontrar código: devuelve `ruta:línea`, no archivos enteros     | spice-explorador      |
 | `/sp-revisar`            | Revisión del diff: BLOCKER / MAJOR / MINOR / NIT + veredicto     | spice-revisor         |
@@ -312,7 +318,7 @@ proyecto, súbelo al repositorio y todo el equipo tendrá el cambio.
 ```
 opencode/
   agents/      7 agentes (spice*.md)
-  commands/    9 comandos (sp-*.md)
+  commands/    11 comandos (sp-*.md)
   themes/
     spicenode.json                 tema de colores (claro y oscuro)
   plugins/

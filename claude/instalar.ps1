@@ -109,7 +109,7 @@ if ($Ajustes) {
 
 Write-Host ""
 Write-Host "  SPICENODE instalado en $destino" -ForegroundColor Green
-Write-Host "  5 subagentes | 9 comandos | 4 skills | estilo SPICENODE | barra de estado"
+Write-Host "  5 subagentes | 11 comandos | 4 skills | estilo SPICENODE | barra de estado"
 Write-Host "  $mensaje"
 Write-Host ""
 Write-Host "  Siguiente paso: abre Claude Code en tu proyecto y escribe  /sp-inicio"

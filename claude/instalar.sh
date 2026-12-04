@@ -80,7 +80,7 @@ fi
 
 echo ""
 echo "  SPICENODE instalado en $DESTINO"
-echo "  5 subagentes | 9 comandos | 4 skills | estilo SPICENODE | barra de estado"
+echo "  5 subagentes | 11 comandos | 4 skills | estilo SPICENODE | barra de estado"
 echo "  $MENSAJE"
 echo ""
 echo "  Siguiente paso: abre Claude Code en tu proyecto y escribe  /sp-inicio"

@@ -13,6 +13,7 @@ arriba poco y siempre; abajo mucho y solo si la tarea lo pide.
 | 1    | `AGENTS.md`                               | Siempre. Es corto a propósito.        |
 | 2    | `docs/ARCHITECTURE.md`, `docs/GIT_WORKFLOW.md` | Si la tarea toca estructura o Git. |
 | 3    | Tarea en `todo/` o `docs/BACKLOG.md`      | Siempre que haya tarea.               |
+| 3b   | `docs/specs/<ID>.md`                      | Siempre que exista para la tarea.     |
 | 4    | `prompts/00-contexto.md` + prompt del módulo | Al implementar.                    |
 | 5    | `docs/decisiones/ADR-*.md`, `docs/CONTEXT.md` | Solo si la tarea los cita o los cambia. |
 | 6    | `docs/AI_LOG.md`, `docs/RELEVO.md`        | `RELEVO` al retomar; `AI_LOG` para buscar algo concreto. |

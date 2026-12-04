@@ -5,7 +5,7 @@
 > Guía de la versión para **Codex**. Para instalar el método en todas tus herramientas a la
 > vez (OpenCode, Claude Code y Codex), sigue el [README principal](../README.md).
 
-Trece skills, cinco subagentes y las reglas del método en `AGENTS.md` para que Codex
+Quince skills, cinco subagentes y las reglas del método en `AGENTS.md` para que Codex
 trabaje con poco contexto, pocas vueltas y sin dejarte tirado cuando se acaba el
 límite del plan.
 
@@ -50,7 +50,7 @@ Qué instala y dónde:
 
 | Pieza                     | Global                         | Proyecto                     |
 | ------------------------- | ------------------------------ | ---------------------------- |
-| 13 skills                 | `~/.agents/skills/`            | `<proyecto>/.agents/skills/` |
+| 15 skills                 | `~/.agents/skills/`            | `<proyecto>/.agents/skills/` |
 | 5 subagentes (`.toml`)    | `~/.codex/agents/`             | `<proyecto>/.codex/agents/`  |
 | Reglas del método         | bloque en `~/.codex/AGENTS.md` | bloque en `<proyecto>/AGENTS.md` |
 
@@ -83,11 +83,17 @@ docs/AI_LOG.md · docs/RELEVO.md
 Si después alguien del equipo usa OpenCode o Claude Code, el proyecto ya está
 preparado: todas las versiones leen el mismo `AGENTS.md`.
 
+El examen termina siempre con la **especificación completa** (`docs/INFORME.md` y una
+por historia en `docs/specs/`). La revisas y decides si se implementa. Sin tu
+aprobación no se programa.
+
 ## El día a día
 
 | Skill                    | Para qué                                                       |
 | ------------------------ | -------------------------------------------------------------- |
 | `$sp-inicio [idea]`      | Examen del proyecto y documentación por capas                  |
+| `$sp-spec SP-03`         | Especificar la historia y aprobarla antes de programar (SDD)   |
+| `$sp-rapida SP-03`       | Cambio sencillo de un lado, sin subagentes                     |
 | `$sp-tarea SP-03`        | Trabajar una historia cargando solo su contexto                |
 | `$sp-buscar <qué>`       | Encontrar código: `ruta:línea`, sin volcar archivos            |
 | `$sp-revisar`            | Revisión del diff: BLOCKER / MAJOR / MINOR / NIT + veredicto   |
@@ -97,7 +103,7 @@ preparado: todas las versiones leen el mismo `AGENTS.md`.
 | `$sp-retomar`            | Continuar desde `docs/RELEVO.md`                               |
 | `$sp-breve [nivel]`      | Modo cavernícola: `lite`, `normal`, `ultra`, `off`             |
 
-Estas nueve skills solo se activan cuando las escribes con `$`: no consumen contexto
+Estas once skills solo se activan cuando las escribes con `$`: no consumen contexto
 en el resto de la conversación.
 
 ## Subagentes y skills
@@ -149,7 +155,7 @@ SPICENODE al final.
 ## Qué hay en esta carpeta
 
 ```
-skills/              13 skills: 4 del método + 9 de comando (sp-*)
+skills/              15 skills: 4 del método + 11 de comando (sp-*)
 agents/              5 subagentes spice-*.toml
 AGENTS.spicenode.md  bloque con las reglas del método
 instalar.ps1 · instalar.sh

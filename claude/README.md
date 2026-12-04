@@ -5,7 +5,7 @@
 > Guía de la versión para **Claude Code**. Para instalar el método en todas tus herramientas a la
 > vez (OpenCode, Claude Code y Codex), sigue el [README principal](../README.md).
 
-Cinco subagentes, nueve comandos, cuatro skills, un estilo de salida y una barra de
+Cinco subagentes, once comandos, cuatro skills, un estilo de salida y una barra de
 estado para que la IA trabaje con poco contexto, pocas vueltas y sin dejarte tirado
 cuando se acaban los tokens.
 
@@ -105,11 +105,17 @@ docs/AI_LOG.md · docs/RELEVO.md
 Como el contexto vive en `AGENTS.md`, el mismo proyecto se puede trabajar también con
 OpenCode o Codex sin repetir el examen.
 
+El examen termina siempre con la **especificación completa** (`docs/INFORME.md` y una
+por historia en `docs/specs/`). La revisas y decides si se implementa. Sin tu
+aprobación no se programa.
+
 ## El día a día
 
 | Comando                  | Para qué                                                       | Quién lo hace         |
 | ------------------------ | -------------------------------------------------------------- | --------------------- |
 | `/sp-inicio [idea]`      | Examen del proyecto y documentación por capas                  | Claude (conversación) |
+| `/sp-spec SP-03`         | Especificar la historia y aprobarla antes de programar (SDD)   | Agente (conversación) |
+| `/sp-rapida SP-03`       | Cambio sencillo de un lado, sin subagentes                     | Agente                |
 | `/sp-tarea SP-03`        | Trabajar una historia cargando solo su contexto                | Claude + subagentes   |
 | `/sp-buscar <qué>`       | Encontrar código: `ruta:línea`, sin volcar archivos            | `spice-explorador`    |
 | `/sp-revisar`            | Revisión del diff: BLOCKER / MAJOR / MINOR / NIT + veredicto   | `spice-revisor`       |
@@ -190,7 +196,7 @@ Code (la barra no se muestra hasta entonces) y comprueba `statusLine` en `settin
 ```
 .claude-plugin/   plugin.json y marketplace.json (instalación como plugin)
 agents/           5 subagentes spice-*.md
-commands/         9 comandos sp-*.md
+commands/         11 comandos sp-*.md
 skills/           cavernicola, contexto-por-capas, fragmentacion, examen-proyecto
 output-styles/    estilo SPICENODE
 statusline/       barra de estado (sh y PowerShell)
